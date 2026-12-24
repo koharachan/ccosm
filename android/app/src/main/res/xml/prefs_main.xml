@@ -70,7 +70,6 @@
     android:key="@string/pref_about"
     android:title="@string/about_menu_title"
     app:icon="@drawable/ic_logo_monochrome_settings"
-    app:singleLineTitle="false"
-    tools:summary="@string/pref_about_summary" />
+    app:singleLineTitle="false" />
 
 </androidx.preference.PreferenceScreen>

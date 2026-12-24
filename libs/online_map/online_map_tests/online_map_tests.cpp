@@ -8,6 +8,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/stl_helpers.hpp"
+
 #include <cmath>
 #include <string>
 
@@ -60,6 +62,8 @@ UNIT_TEST(OnlineMap_Features)
     auto const feature = features.GetFeature(featureId.m_index);
     TEST_EQUAL(feature->GetGeomType(), feature::GeomType::Line, ());
     TEST_EQUAL(feature->GetName(localisation::kChineseLanguageIndex), "弥敦道", ());
+    auto const languages = feature->GetLanguages();
+    TEST(base::IsExist(languages, localisation::kChineseLanguageIndex), (languages));
   });
   TEST_EQUAL(count, 1, ());
   TEST(!TileFeatures::IsOnlineMwm({}), ());

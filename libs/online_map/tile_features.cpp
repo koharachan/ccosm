@@ -1,6 +1,7 @@
 #include "online_map/tile_features.hpp"
 
 #include "indexer/classificator.hpp"
+#include "indexer/feature_region_locator.hpp"
 #include "indexer/mwm_set.hpp"
 #include "indexer/scales.hpp"
 
@@ -22,8 +23,13 @@ namespace
 class OnlineMwmInfo : public MwmInfo
 {
 public:
-  OnlineMwmInfo()
+  explicit OnlineMwmInfo(TileId const & id)
   {
+    // Names are in local languages, but big tiles have features of many regions.
+    int constexpr kMinRegionZoom = 8;
+    if (id.m_zoom >= kMinRegionZoom)
+      m_data.SetLanguages(feature::RegionLocator::Instance().GetLocalLanguageIndexes(id.GetRect().Center()));
+
     // There are no metalines or borders for this type.
     m_minScale = 0;
     m_maxScale = scales::GetUpperWorldScale();
@@ -301,7 +307,7 @@ std::string GetFeatureType(std::string_view layer, mvt::Feature const & f)
 }
 
 TileFeatures::TileFeatures(TileId const & id, std::vector<mvt::Layer> const & layers)
-  : m_mwmId(std::make_shared<OnlineMwmInfo>())
+  : m_mwmId(std::make_shared<OnlineMwmInfo>(id))
 {
   for (auto const & layer : layers)
     for (auto const & feature : layer.m_features)
