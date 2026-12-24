@@ -72,7 +72,6 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
 
     setupItem(R.id.support_us, true, root);
 
-
     View termOfUseView = root.findViewById(R.id.term_of_use_link);
     View privacyPolicyView = root.findViewById(R.id.privacy_policy);
     termOfUseView.setOnClickListener(
@@ -116,7 +115,8 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
     else if (id == R.id.report)
       Utils.sendBugReport(shareLauncher, requireActivity(), "", "");
     else if (id == R.id.support_us)
-      Utils.openUrl(requireActivity(), getResources().getString(R.string.app_site_url) + "community/#volunteer-section");
+      Utils.openUrl(requireActivity(),
+                    getResources().getString(R.string.app_site_url) + "community/#volunteer-section");
     else if (id == R.id.copyright)
       ((HelpActivity) requireActivity()).stackFragment(CopyrightFragment.class, getString(R.string.copyright), null);
   }

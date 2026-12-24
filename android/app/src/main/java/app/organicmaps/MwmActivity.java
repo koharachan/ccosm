@@ -756,8 +756,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mMapButtonsViewModel.setButtonsHidden(true);
     ChoosePositionMode.set(mode, isBusiness, applyPosition);
     // It's impossible to choose the exact place on a small scale.
-    if (mode == ChoosePositionMode.Editor && !applyPosition
-        && Framework.nativeGetDrawScale() < MIN_EDITOR_ZOOM)
+    if (mode == ChoosePositionMode.Editor && !applyPosition && Framework.nativeGetDrawScale() < MIN_EDITOR_ZOOM)
     {
       final double[] center = Framework.nativeGetScreenRectCenter();
       Framework.nativeSetViewportCenter(center[0], center[1], MIN_EDITOR_ZOOM);

@@ -94,8 +94,7 @@ public class VoicePackTest
 
     assertThrows(IOException.class, () -> VoicePacks.importZip(context, zip("../../evil", "x", "voice.json", CONFIG)));
     assertThrows(IOException.class, () -> VoicePacks.importZip(context, zip("readme.txt", "x")));
-    assertThrows(IOException.class,
-                 () -> VoicePacks.importZip(context, zip("voice.json", "{\"id\": \"default-zh\"}")));
+    assertThrows(IOException.class, () -> VoicePacks.importZip(context, zip("voice.json", "{\"id\": \"default-zh\"}")));
     assertEquals(count, VoicePacks.getAll(context).size());
   }
 

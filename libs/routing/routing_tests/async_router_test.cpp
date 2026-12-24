@@ -36,7 +36,8 @@ public:
   string GetName() const override { return "Dummy"; }
   void SetGuides(GuidesTracks && /* guides */) override {}
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                  bool adjustToPrevRoute, RouterDelegate const & delegate, RoutesResult & result) override
+                                  bool adjustToPrevRoute, RouterDelegate const & delegate,
+                                  RoutesResult & result) override
   {
     result.MakeFrom(GetName(), Route("dummy", checkpoints.GetPoints().cbegin(), checkpoints.GetPoints().cend()));
     return m_result;

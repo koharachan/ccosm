@@ -28,7 +28,8 @@ public:
   void SetSource(std::string const & url);
   bool IsEnabled() const;
 
-  /// @return false if some tiles are not ready yet, so the offline map should be used. These tiles are being downloaded.
+  /// @return false if some tiles are not ready yet, so the offline map should be used. These tiles are being
+  /// downloaded.
   bool ForEachFeatureID(m2::RectD const & rect, int scale, std::function<void(FeatureID const &)> const & fn);
   /// @return false if features belong to the offline map.
   bool ReadFeatures(std::vector<FeatureID> const & ids, std::function<void(FeatureType &)> const & fn) const;

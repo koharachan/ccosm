@@ -64,10 +64,11 @@ public class PlacePagePhotosFragment extends Fragment implements Observer<MapObj
     mExecutor = Executors.newFixedThreadPool(2);
     mPhotos = view.findViewById(R.id.photos);
     view.findViewById(R.id.add_photo)
-        .setOnClickListener(v
-                            -> mPicker.launch(new PickVisualMediaRequest.Builder()
-                                                  .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
-                                                  .build()));
+        .setOnClickListener(
+            v
+            -> mPicker.launch(new PickVisualMediaRequest.Builder()
+                                  .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                  .build()));
   }
 
   @Override

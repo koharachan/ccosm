@@ -12,7 +12,6 @@ import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.SeekBarPreference;
 import androidx.preference.TwoStatePreference;
-
 import app.organicmaps.R;
 import app.organicmaps.editor.MapLanguagesFragment;
 import app.organicmaps.sdk.Framework;
@@ -22,7 +21,6 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.PowerManagment;
 import app.organicmaps.util.Utils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-
 import java.util.Locale;
 
 @Keep
@@ -77,14 +75,15 @@ public class MapAppearanceSettingsFragment extends BaseXmlSettingsFragment imple
         .setMessage(R.string.online_map_custom_hint)
         .setView(edit)
         .setNegativeButton(R.string.cancel, null)
-        .setPositiveButton(R.string.ok,
-                           (dialog, which) -> {
-                             final String newUrl = edit.getText().toString().trim();
-                             if (newUrl.startsWith("https://") || newUrl.startsWith("http://"))
-                               setOnlineMapUrl(newUrl);
-                             else
-                               Toast.makeText(requireContext(), R.string.online_map_wrong_url, Toast.LENGTH_LONG).show();
-                           })
+        .setPositiveButton(
+            R.string.ok,
+            (dialog, which) -> {
+              final String newUrl = edit.getText().toString().trim();
+              if (newUrl.startsWith("https://") || newUrl.startsWith("http://"))
+                setOnlineMapUrl(newUrl);
+              else
+                Toast.makeText(requireContext(), R.string.online_map_wrong_url, Toast.LENGTH_LONG).show();
+            })
         .show();
   }
 

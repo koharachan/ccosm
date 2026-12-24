@@ -44,8 +44,8 @@ std::string GetCacheDir()
 std::string GetCachePath(std::string const & urlTemplate, TileId const & id)
 {
   auto const source = strings::to_string(std::hash<std::string>()(urlTemplate));
-  return base::JoinPath(GetCacheDir(), source + "_" + strings::to_string(id.m_zoom) + "_" +
-                                           strings::to_string(id.m_x) + "_" + strings::to_string(id.m_y) + ".mvt");
+  return base::JoinPath(GetCacheDir(), source + "_" + strings::to_string(id.m_zoom) + "_" + strings::to_string(id.m_x) +
+                                           "_" + strings::to_string(id.m_y) + ".mvt");
 }
 
 bool Download(std::string const & url, std::string & data)
@@ -53,8 +53,8 @@ bool Download(std::string const & url, std::string & data)
   platform::HttpClient request(url);
   request.SetTimeout(kTimeoutSec);
   // There are no data for the tile, e.g. in an ocean.
-  return request.RunHttpRequest(data, [](platform::HttpClient const & r)
-  { return r.ErrorCode() == 200 || r.ErrorCode() == 204; });
+  return request.RunHttpRequest(
+      data, [](platform::HttpClient const & r) { return r.ErrorCode() == 200 || r.ErrorCode() == 204; });
 }
 
 /// Compressed files can be returned by static servers.
@@ -71,8 +71,7 @@ void Decompress(std::string & data)
 
 bool ReadCache(std::string const & path, std::string & data)
 {
-  if (!Platform::IsFileExistsByFullPath(path) ||
-      time(nullptr) - Platform::GetFileModificationTime(path) > kCachePeriod)
+  if (!Platform::IsFileExistsByFullPath(path) || time(nullptr) - Platform::GetFileModificationTime(path) > kCachePeriod)
     return false;
   try
   {
@@ -125,7 +124,8 @@ std::vector<TileId> GetTiles(m2::RectD const & rect, int scale)
   double const size = mercator::Bounds::kRangeX / count;
   // Neighbour tiles are not needed if the borders are the same.
   double const eps = size * 1e-6;
-  auto const toIndex = [&](double offset) { return math::Clamp(static_cast<int>(std::floor(offset / size)), 0, count - 1); };
+  auto const toIndex = [&](double offset)
+  { return math::Clamp(static_cast<int>(std::floor(offset / size)), 0, count - 1); };
   int const minX = toIndex(rect.minX() - mercator::Bounds::kMinX + eps);
   int const maxX = toIndex(rect.maxX() - mercator::Bounds::kMinX - eps);
   int const minY = toIndex(mercator::Bounds::kMaxY - rect.maxY() + eps);

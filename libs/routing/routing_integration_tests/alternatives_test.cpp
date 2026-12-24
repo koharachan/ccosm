@@ -32,8 +32,8 @@ RoutesResult Calculate(VehicleType type, ms::LatLon const & from, ms::LatLon con
                                           m2::PointD::Zero(), false /* adjust */, delegate, result);
   TEST_EQUAL(code, RouterResultCode::NoError, ());
   for (auto const & r : result.m_routes)
-    LOG(LINFO, (type, "kind:", static_cast<int>(r.GetKind()), "meters:", GetLengthM(r),
-                "seconds:", r.GetTotalTimeSec()));
+    LOG(LINFO,
+        (type, "kind:", static_cast<int>(r.GetKind()), "meters:", GetLengthM(r), "seconds:", r.GetTotalTimeSec()));
   return result;
 }
 

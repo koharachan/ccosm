@@ -414,9 +414,9 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
         .setNegativeButton(R.string.cancel, null)
         .setPositiveButton(R.string.save,
                            (dialog, which) -> {
-                             final VoiceApi changed = new VoiceApi(
-                                 url.getText().toString().trim(), model.getText().toString().trim(),
-                                 voice.getText().toString().trim(), key.getText().toString().trim());
+                             final VoiceApi changed =
+                                 new VoiceApi(url.getText().toString().trim(), model.getText().toString().trim(),
+                                              voice.getText().toString().trim(), key.getText().toString().trim());
                              changed.save(requireContext());
                              if (changed.isConfigured())
                                TtsPlayer.INSTANCE.setVoice(TtsPlayer.VOICE_API);

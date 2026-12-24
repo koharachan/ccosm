@@ -159,8 +159,8 @@ std::vector<double> CalculateDirectionArrows(double subrouteLength, double scree
   double constexpr kStepInDp = 70.0;
   size_t constexpr kMaxArrows = 300;
 
-  double const step = std::max(kStepInDp * VisualParams::Instance().GetVisualScale() * screenScale,
-                               subrouteLength / kMaxArrows);
+  double const step =
+      std::max(kStepInDp * VisualParams::Instance().GetVisualScale() * screenScale, subrouteLength / kMaxArrows);
   std::vector<double> res;
   for (double d = 0.5 * step; d < subrouteLength; d += step)
     res.push_back(d);
@@ -299,8 +299,8 @@ void RouteRenderer::PrepareRouteArrows(ScreenBase const & screen, PrepareRouteAr
                                      subrouteLength, dist, showTurns, prepareCallback]()
     {
       ASSERT(prepareCallback != nullptr, ());
-      prepareCallback(subrouteId,
-                      CalculateArrowBorders(screenRect, screenScale, halfWidth, subroute, subrouteLength, dist, showTurns));
+      prepareCallback(subrouteId, CalculateArrowBorders(screenRect, screenScale, halfWidth, subroute, subrouteLength,
+                                                        dist, showTurns));
     });
   }
 }

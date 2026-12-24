@@ -131,7 +131,8 @@ final class RouteCardsAdapter extends RecyclerView.Adapter<RouteCardsAdapter.Vie
 
       mLabel.setText(getLabel(context, route, position));
       mLabel.setTextColor(isSelected ? accent : secondary);
-      mTime.setText(Utils.formatRoutingTime(context, route.timeSec, R.dimen.text_size_body_3, R.dimen.text_size_body_1));
+      mTime.setText(
+          Utils.formatRoutingTime(context, route.timeSec, R.dimen.text_size_body_3, R.dimen.text_size_body_1));
       mTime.setTextColor(isSelected ? accent : primary);
       mDistance.setText(StringUtils.nativeFormatDistance(route.distanceM).toString(context));
 

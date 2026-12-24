@@ -63,8 +63,8 @@ public final class PlacePhotos
   private static File getDirectory(@NonNull Context context, @NonNull MapObject object)
   {
     // Ids of features are changed by updates of maps.
-    final String place = String.format(Locale.ROOT, "%.4f_%.4f_%08x", object.getLat(), object.getLon(),
-                                       object.getTitle().hashCode());
+    final String place =
+        String.format(Locale.ROOT, "%.4f_%.4f_%08x", object.getLat(), object.getLon(), object.getTitle().hashCode());
     return new File(new File(context.getFilesDir(), "photos"), place);
   }
 
@@ -174,8 +174,10 @@ public final class PlacePhotos
     if (title.startsWith("File:"))
       files.add(title);
     else if (title.startsWith("Category:"))
-      attempt(() -> addCommonsPhotos("&generator=categorymembers&gcmtype=file&gcmlimit=" + MAX_PHOTOS + "&gcmtitle="
-                                         + encode(title), res));
+      attempt(()
+                  -> addCommonsPhotos(
+                      "&generator=categorymembers&gcmtype=file&gcmlimit=" + MAX_PHOTOS + "&gcmtitle=" + encode(title),
+                      res));
   }
 
   private static void addPanoramax(@Nullable String id, @NonNull List<Photo> res)
@@ -195,9 +197,9 @@ public final class PlacePhotos
     final String title = uri.getLastPathSegment();
     if (title == null || uri.getHost() == null || !uri.getHost().endsWith(".wikipedia.org"))
       return;
-    final JSONArray pages = getPages("https://" + uri.getHost()
-                                     + "/w/api.php?action=query&format=json&formatversion=2&redirects=1"
-                                     + "&prop=pageimages&piprop=name&pilicense=free&titles=" + encode(title));
+    final JSONArray pages =
+        getPages("https://" + uri.getHost() + "/w/api.php?action=query&format=json&formatversion=2&redirects=1"
+                 + "&prop=pageimages&piprop=name&pilicense=free&titles=" + encode(title));
     for (int i = 0; i < pages.length(); i++)
     {
       final String image = pages.getJSONObject(i).optString("pageimage");
@@ -210,9 +212,8 @@ public final class PlacePhotos
   {
     if (!id.matches("Q\\d+"))
       return;
-    final JSONObject claims =
-        getJson(WIKIDATA_API + "?action=wbgetclaims&format=json&property=P18&entity=" + id, null)
-            .getJSONObject("claims");
+    final JSONObject claims = getJson(WIKIDATA_API + "?action=wbgetclaims&format=json&property=P18&entity=" + id, null)
+                                  .getJSONObject("claims");
     final JSONArray images = claims.optJSONArray("P18");
     for (int i = 0; images != null && i < images.length(); i++)
     {
@@ -225,11 +226,11 @@ public final class PlacePhotos
   private static void addFromOsm(@NonNull MapObject object, @NonNull Set<String> files, @NonNull List<Photo> res)
       throws IOException, JSONException
   {
-    final String query = String.format(
-        Locale.ROOT,
-        "[out:json][timeout:10];nwr(around:%d,%.5f,%.5f)[name][~\"^(image|wikidata|wikimedia_commons|panoramax)$\"~\".\"];"
-            + "out tags 30;",
-        SEARCH_RADIUS_M, object.getLat(), object.getLon());
+    final String query = String.format(Locale.ROOT,
+                                       "[out:json][timeout:10];nwr(around:%d,%.5f,%.5f)[name][~\"^(image|wikidata|"
+                                       + "wikimedia_commons|panoramax)$\"~\".\"];"
+                                           + "out tags 30;",
+                                       SEARCH_RADIUS_M, object.getLat(), object.getLon());
     final JSONArray elements = getJson(OVERPASS_API, "data=" + encode(query)).getJSONArray("elements");
     for (int i = 0; i < elements.length(); i++)
     {
@@ -285,8 +286,7 @@ public final class PlacePhotos
   private static String getMetadata(@Nullable JSONObject metadata, @NonNull String key)
   {
     final JSONObject value = metadata == null ? null : metadata.optJSONObject(key);
-    return value == null ? ""
-                         : Utils.fromHtml(value.optString("value")).toString().trim();
+    return value == null ? "" : Utils.fromHtml(value.optString("value")).toString().trim();
   }
 
   @NonNull
@@ -318,8 +318,8 @@ public final class PlacePhotos
       connection.setConnectTimeout(TIMEOUT_MS);
       connection.setReadTimeout(TIMEOUT_MS);
       // Wikimedia and Overpass block requests without a contact.
-      connection.setRequestProperty(
-          "User-Agent", "ccosm/" + BuildConfig.VERSION_NAME + " (https://github.com/koharachan/ccosm)");
+      connection.setRequestProperty("User-Agent",
+                                    "ccosm/" + BuildConfig.VERSION_NAME + " (https://github.com/koharachan/ccosm)");
       if (body != null)
       {
         connection.setDoOutput(true);

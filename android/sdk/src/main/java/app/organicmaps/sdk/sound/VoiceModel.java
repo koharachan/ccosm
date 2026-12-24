@@ -34,15 +34,15 @@ public enum VoiceModel
        new Item("tokens.txt", 655, "d18664a7e12bd7ea1022ddaf951e534e136815016c5a809d6b64156bffb4369d")),
   /// Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh, the same voice as the built-in one.
   KOKORO("kokoro-zh-en", "Kokoro-82M v1.1-zh (Apache-2.0)", "csukuangfj/kokoro-multi-lang-v1_1", 3,
-       new Item("LICENSE", 11358, "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
-       new Item("date-zh.fst", 59154, "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718"),
-       new Item("lexicon-us-en.txt", 5956885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"),
-       new Item("lexicon-zh.txt", 2120131, "fea060803db3e59193987f1a3436f56917bda09f3b3595b6588e46ae60cebf93"),
-       new Item("model.onnx", 325561476, "99db0bc8fd0c5033d249fe922db16768b71b4a6b26cfd93d206fbf66c76efb5f"),
-       new Item("number-zh.fst", 64482, "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"),
-       new Item("phone-zh.fst", 88630, "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7"),
-       new Item("tokens.txt", 1111, "931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14"),
-       new Item("voices.bin", 53790720, "e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c"));
+         new Item("LICENSE", 11358, "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"),
+         new Item("date-zh.fst", 59154, "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718"),
+         new Item("lexicon-us-en.txt", 5956885, "7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14"),
+         new Item("lexicon-zh.txt", 2120131, "fea060803db3e59193987f1a3436f56917bda09f3b3595b6588e46ae60cebf93"),
+         new Item("model.onnx", 325561476, "99db0bc8fd0c5033d249fe922db16768b71b4a6b26cfd93d206fbf66c76efb5f"),
+         new Item("number-zh.fst", 64482, "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"),
+         new Item("phone-zh.fst", 88630, "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7"),
+         new Item("tokens.txt", 1111, "931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14"),
+         new Item("voices.bin", 53790720, "e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c"));
 
   private static final String TAG = VoiceModel.class.getSimpleName();
   /// Checksums are verified, so it's safe to use mirrors. The second one is accessible in China.

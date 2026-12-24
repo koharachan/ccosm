@@ -34,8 +34,7 @@ public class TraceUploadWork extends Worker
     if (!TraceSettings.isEnabled(context) || TraceSettings.getQueue(context).size() == 0)
       return;
 
-    final Constraints constraints =
-        new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
+    final Constraints constraints = new Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();
     final OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(TraceUploadWork.class)
                                            .setConstraints(constraints)
                                            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)

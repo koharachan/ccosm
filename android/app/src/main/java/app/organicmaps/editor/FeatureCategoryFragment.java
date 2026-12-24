@@ -35,8 +35,8 @@ public class FeatureCategoryFragment
 {
   private static final int MAX_QUICK_CATEGORIES = 10;
   private static final String[] POPULAR_CATEGORIES = {
-      "amenity-restaurant", "amenity-cafe",   "shop-convenience",       "shop-supermarket", "amenity-toilets",
-      "amenity-pharmacy",   "amenity-parking", "amenity-charging_station", "amenity-bank",   "tourism-hotel"};
+      "amenity-restaurant", "amenity-cafe",    "shop-convenience",         "shop-supermarket", "amenity-toilets",
+      "amenity-pharmacy",   "amenity-parking", "amenity-charging_station", "amenity-bank",     "tourism-hotel"};
 
   private static final String NOTE_CONFIRMATION_SHOWN = "NoteConfirmationAlertWasShown";
   private static final String KEY_PENDING_NOTE_TEXT = "pending_note_text";
@@ -97,9 +97,8 @@ public class FeatureCategoryFragment
     FeatureCategory[] categories = makeFeatureCategoriesFromTypes(creatableTypes, true);
 
     // Hide recent categories during search
-    FeatureCategory[] recentCategories = query.isEmpty()
-                                           ? makeFeatureCategoriesFromTypes(getQuickCategories(), false)
-                                           : new FeatureCategory[0];
+    FeatureCategory[] recentCategories =
+        query.isEmpty() ? makeFeatureCategoriesFromTypes(getQuickCategories(), false) : new FeatureCategory[0];
 
     getAdapter().setCategories(categories, recentCategories);
     getRecyclerView().scrollToPosition(0);
@@ -125,8 +124,8 @@ public class FeatureCategoryFragment
   @NonNull
   private static String[] getQuickCategories()
   {
-    final Set<String> creatable = new HashSet<>(
-        Arrays.asList(Editor.nativeGetAllCreatableFeatureTypes(Language.getDefaultLocale())));
+    final Set<String> creatable =
+        new HashSet<>(Arrays.asList(Editor.nativeGetAllCreatableFeatureTypes(Language.getDefaultLocale())));
     final Set<String> res = new LinkedHashSet<>(Arrays.asList(Editor.nativeGetRecentCategories()));
     for (String type : POPULAR_CATEGORIES)
       if (res.size() < MAX_QUICK_CATEGORIES && creatable.contains(type))

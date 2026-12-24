@@ -491,7 +491,8 @@ public:
   explicit Route(std::string const & router, uint64_t routeId = 0) : m_router(router), m_routeId(routeId) {}
 
   template <class TIter>
-  Route(std::string const & router, TIter beg, TIter end, uint64_t routeId = 0) : m_router(router), m_routeId(routeId)
+  Route(std::string const & router, TIter beg, TIter end, uint64_t routeId = 0) : m_router(router)
+                                                                                , m_routeId(routeId)
   {
     SetGeometry(beg, end);
   }

@@ -46,8 +46,8 @@
 #include "platform/platform.hpp"
 #include "platform/settings.hpp"
 
-#include "geometry/parametrized_segment.hpp"
 #include "geometry/mercator.hpp"  // kPointEqualityEps
+#include "geometry/parametrized_segment.hpp"
 #include "geometry/polyline2d.hpp"
 #include "geometry/simplification.hpp"
 
@@ -66,8 +66,8 @@
 #include <cstdint>
 #include <limits>
 #include <map>
-#include <optional>
 #include <numbers>
+#include <optional>
 
 #include "cppjansson/cppjansson.hpp"
 
@@ -525,7 +525,8 @@ void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResult
   // Validate route (in case of bicycle routing it can be invalid).
   ASSERT(result.IsValid(), ());
   // Do not show the full route if one or more stops were added, for easier multi-stop trip planning.
-  if (result.IsValid() && result.GetActive().GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)
+  if (result.IsValid() && result.GetActive().GetSubrouteCount() < 2 &&
+      m_currentRouterType != routing::RouterType::Ruler)
   {
     m2::RectD routeRect;
     for (auto const & route : result.m_routes)
@@ -1022,8 +1023,7 @@ void RoutingManager::InsertAlternativeRoutes(RoutesResult const & result)
         continue;
       distance = segments.back().GetDistFromBeginningMerc();
 
-      subroute->m_routeType =
-          m_currentRouterType == RouterType::Vehicle ? df::RouteType::Car : df::RouteType::Bicycle;
+      subroute->m_routeType = m_currentRouterType == RouterType::Vehicle ? df::RouteType::Car : df::RouteType::Bicycle;
       subroute->m_isAlternative = true;
       // All parts should look the same, the color mask for the parts after stops isn't needed.
       subroute->m_baseDistance = 0.0;
@@ -1042,10 +1042,8 @@ void RoutingManager::RemoveAlternativeRoutes()
   df::DrapeEngineLockGuard lock(m_drapeEngine);
   lock_guard<mutex> lockSubroutes(m_drapeSubroutesMutex);
   if (lock)
-  {
     for (auto const & subrouteId : m_drapeAlternatives)
       lock.Get()->RemoveSubroute(subrouteId, false /* deactivateFollowing */);
-  }
   m_drapeAlternatives.clear();
 }
 
@@ -1536,10 +1534,11 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   SessionState const state = m_routingSession.OnLocationPositionChanged(info);
   if (state == SessionState::RouteNeedsRebuild)
   {
-    m_routingSession.RebuildRoute(
-        mercator::FromLatLon(info.m_latitude, info.m_longitude), [this](RoutesResult const & result, RouterResultCode code)
+    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
+                                  [this](RoutesResult const & result, RouterResultCode code)
     { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-        RouterDelegate::kNoTimeout, SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+                                  true /* adjustToPrevRoute */);
   }
 }
 

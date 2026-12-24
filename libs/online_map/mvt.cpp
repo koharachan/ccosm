@@ -228,12 +228,10 @@ std::vector<Layer> Decode(std::string_view data)
   std::vector<Layer> res;
   ProtobufReader reader(data);
   while (reader.Next())
-  {
     if (reader.Field() == 3)
       res.push_back(DecodeLayer(reader.ReadBytes()));
     else
       reader.Skip();
-  }
   return res;
 }
 }  // namespace mvt

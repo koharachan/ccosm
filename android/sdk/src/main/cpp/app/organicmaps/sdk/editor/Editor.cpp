@@ -7,9 +7,9 @@
 
 #include "indexer/cuisines.hpp"
 #include "indexer/editable_map_object.hpp"
-#include "indexer/feature_charge_sockets.hpp"
 #include "indexer/feature.hpp"
 #include "indexer/feature_algo.hpp"
+#include "indexer/feature_charge_sockets.hpp"
 #include "indexer/feature_utils.hpp"
 #include "indexer/scales.hpp"
 #include "indexer/validate_and_format_contacts.hpp"

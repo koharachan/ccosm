@@ -2191,7 +2191,8 @@ void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
   if (!buildInfo.m_isLongTap && !isRoutePoint)
   {
     double constexpr kTouchRadiusInDp = 16.0;
-    double const radius = kTouchRadiusInDp * df::VisualParams::Instance().GetVisualScale() * m_currentModelView.GetScale();
+    double const radius =
+        kTouchRadiusInDp * df::VisualParams::Instance().GetVisualScale() * m_currentModelView.GetScale();
     if (m_routingManager.SelectRouteByPoint(buildInfo.m_mercator, radius))
     {
       DeactivateMapSelection();

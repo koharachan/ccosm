@@ -232,10 +232,7 @@ public:
 
 protected:
   /** @brief Speeds to use for `purpose`: `Strategy::Fastest` chooses routes by the ETA speeds. */
-  Purpose GetSpeedPurpose(Purpose purpose) const
-  {
-    return m_strategy == Strategy::Fastest ? Purpose::ETA : purpose;
-  }
+  Purpose GetSpeedPurpose(Purpose purpose) const { return m_strategy == Strategy::Fastest ? Purpose::ETA : purpose; }
 
   /**
    * @brief Applies the narrow road slowdown to an already calculated segment weight or ETA, and the current

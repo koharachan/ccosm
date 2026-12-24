@@ -495,8 +495,10 @@ void IndexRouter::CalculateAlternatives(Checkpoints const & checkpoints, m2::Poi
   auto const mainStrategy = m_estimator->GetStrategy();
   double const maxTimeSec = result.m_routes.front().GetTotalTimeSec() * kMaxTimeFactor;
 
-  for (auto const & [strategy, avoidUsedRoads] :
-       {std::pair{Strategy::BigRoads, false}, {Strategy::SmallRoads, false}, {mainStrategy, true}, {mainStrategy, true}})
+  for (auto const & [strategy, avoidUsedRoads] : {std::pair{Strategy::BigRoads, false},
+                                                  {Strategy::SmallRoads, false},
+                                                  {mainStrategy, true},
+                                                  {mainStrategy, true}})
   {
     if (result.m_routes.size() >= kMaxRoutes || delegate.IsCancelled() || altDelegate.IsCancelled())
       break;

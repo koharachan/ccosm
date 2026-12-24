@@ -70,11 +70,11 @@ public final class NavigationTraceRecorder
     final String title = mContext.getString(R.string.osm_trace_title, mode, mFrom, mTo, date);
     final DateFormat time = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
     final long minutes = Math.round((end.getTime() - start.getTime()) / 60000.0);
-    final String details = mContext.getString(
-        R.string.osm_trace_description, mode, mFrom, mTo,
-        StringUtils.nativeFormatDistance(mTrace.getDistanceM()).toString(mContext),
-        mContext.getString(R.string.osm_trace_duration, minutes / 60, minutes % 60), time.format(start),
-        time.format(end));
+    final String details =
+        mContext.getString(R.string.osm_trace_description, mode, mFrom, mTo,
+                           StringUtils.nativeFormatDistance(mTrace.getDistanceM()).toString(mContext),
+                           mContext.getString(R.string.osm_trace_duration, minutes / 60, minutes % 60),
+                           time.format(start), time.format(end));
     // OSM has no separate title, the description is shown as the name of a trace.
     final String description = OsmTraceApi.limitDescription(title + "\n" + details);
 

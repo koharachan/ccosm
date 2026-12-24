@@ -6,9 +6,9 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.content.Context;
 import android.location.Location;
-import android.os.Bundle;
 import android.location.LocationManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Surface;
 import androidx.annotation.NonNull;

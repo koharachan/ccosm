@@ -193,24 +193,22 @@ public enum TtsPlayer
     if (index < engines.size())
     {
       final String engine = engines.get(index);
-      startEngine(engine,
-                  () -> {
-                    if (chooseLanguage(false))
-                    {
-                      onReady();
-                      return;
-                    }
-                    final boolean usable = chooseLanguage(true);
-                    releaseVoice();
-                    if (usable && !hasFallback)
-                      tryEngines(engines, index + 1, engine, true);
-                    else
-                      tryEngines(engines, index + 1, fallback, hasFallback);
-                  },
-                  () -> {
-                    releaseVoice();
-                    tryEngines(engines, index + 1, fallback, hasFallback);
-                  });
+      startEngine(engine, () -> {
+        if (chooseLanguage(false))
+        {
+          onReady();
+          return;
+        }
+        final boolean usable = chooseLanguage(true);
+        releaseVoice();
+        if (usable && !hasFallback)
+          tryEngines(engines, index + 1, engine, true);
+        else
+          tryEngines(engines, index + 1, fallback, hasFallback);
+      }, () -> {
+        releaseVoice();
+        tryEngines(engines, index + 1, fallback, hasFallback);
+      });
       return;
     }
 
@@ -240,30 +238,33 @@ public enum TtsPlayer
     };
     // The listener can be called from a non-main thread or even from the constructor.
     // https://github.com/organicmaps/organicmaps/issues/6903
-    mTts = new TextToSpeech(mContext, status -> mHandler.post(() -> {
-      if (generation != mGeneration)
-        return;
-      mHandler.removeCallbacks(timeout);
-      if (status != TextToSpeech.SUCCESS || mTts == null)
-      {
-        Logger.e(TAG, "Failed to initialize TTS engine: " + engine);
-        onError.run();
-        return;
-      }
-      try
-      {
-        mTts.setSpeechRate(SPEECH_RATE);
-        mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
-        mTts.setOnUtteranceProgressListener(mUtteranceListener);
-      }
-      catch (IllegalArgumentException e)
-      {
-        Logger.e(TAG, "TTS engine is corrupted: " + engine, e);
-        onError.run();
-        return;
-      }
-      onSuccess.run();
-    }), engine);
+    mTts = new TextToSpeech(mContext,
+                            status
+                            -> mHandler.post(() -> {
+                              if (generation != mGeneration)
+                                return;
+                              mHandler.removeCallbacks(timeout);
+                              if (status != TextToSpeech.SUCCESS || mTts == null)
+                              {
+                                Logger.e(TAG, "Failed to initialize TTS engine: " + engine);
+                                onError.run();
+                                return;
+                              }
+                              try
+                              {
+                                mTts.setSpeechRate(SPEECH_RATE);
+                                mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
+                                mTts.setOnUtteranceProgressListener(mUtteranceListener);
+                              }
+                              catch (IllegalArgumentException e)
+                              {
+                                Logger.e(TAG, "TTS engine is corrupted: " + engine, e);
+                                onError.run();
+                                return;
+                              }
+                              onSuccess.run();
+                            }),
+                            engine);
     mHandler.postDelayed(timeout, ENGINE_TIMEOUT_MILLIS);
   }
 
@@ -318,20 +319,17 @@ public enum TtsPlayer
   /// Names of streets are not recorded, but a system engine may say them.
   private void startSystemFallback()
   {
-    startEngine(null,
-                () -> {
-                  try
-                  {
-                    if (mTts != null && mLanguage != null
-                        && mTts.setLanguage(mLanguage.locale) >= TextToSpeech.LANG_AVAILABLE)
-                      mSystemFallback = true;
-                  }
-                  catch (IllegalArgumentException e)
-                  {
-                    Logger.e(TAG, "TTS engine is corrupted", e);
-                  }
-                },
-                () -> {});
+    startEngine(null, () -> {
+      try
+      {
+        if (mTts != null && mLanguage != null && mTts.setLanguage(mLanguage.locale) >= TextToSpeech.LANG_AVAILABLE)
+          mSystemFallback = true;
+      }
+      catch (IllegalArgumentException e)
+      {
+        Logger.e(TAG, "TTS engine is corrupted", e);
+      }
+    }, () -> {});
   }
 
   @Nullable
@@ -361,8 +359,7 @@ public enum TtsPlayer
     {
       final String directory = pack.engine.optString("directory", "model");
       if (!directory.contains(".."))
-        return new SherpaSynthesizer(new File(pack.directory, directory), pack.engine.optInt("speaker"),
-                                     (float) speed);
+        return new SherpaSynthesizer(new File(pack.directory, directory), pack.engine.optInt("speaker"), (float) speed);
     }
 
     // Downloaded models can say everything what isn't recorded. The second one sounds like the built-in pack.
@@ -480,9 +477,8 @@ public enum TtsPlayer
     final String voice = Config.TTS.getVoice();
     if (!mReady || voice.equals(VOICE_AUTO))
       return false;
-    return voice.startsWith(PREFIX_SYSTEM)
-        ? mSpeaker != null
-        : mPack != null && !voice.equals(getPackVoiceId(mPack)) && mPack.isBuiltIn();
+    return voice.startsWith(PREFIX_SYSTEM) ? mSpeaker != null
+                                           : mPack != null && !voice.equals(getPackVoiceId(mPack)) && mPack.isBuiltIn();
   }
 
   // Languages.

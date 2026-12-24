@@ -86,7 +86,8 @@ std::vector<RoutePreference> GetSupportedRoutePreferences(VehicleType type)
   using enum RoutePreference;
   switch (type)
   {
-  case VehicleType::Car: return {Recommended, PreferMotorways, AvoidMotorways, AvoidTolls, BigRoads, SmallRoads, Fastest};
+  case VehicleType::Car:
+    return {Recommended, PreferMotorways, AvoidMotorways, AvoidTolls, BigRoads, SmallRoads, Fastest};
   case VehicleType::Bicycle: return {Recommended, Shortest, BigRoads, SmallRoads, AvoidSteps};
   case VehicleType::Pedestrian: return {Recommended, BigRoads, SmallRoads, AvoidSteps};
   default: return {};

@@ -83,11 +83,16 @@ std::string GetRoadType(mvt::Feature const & f, std::string kind)
 
 std::string GetAreaType(std::string const & kind)
 {
-  static std::unordered_map<std::string, std::string> const kTypes = {
-      {"wood", "landuse-forest"},        {"forest", "landuse-forest"},     {"rock", "natural-bare_rock"},
-      {"ice", "natural-glacier"},        {"swamp", "natural-wetland"},     {"cemetery", "landuse-cemetery"},
-      {"grave_yard", "landuse-cemetery"}, {"grassland", "landuse-grass"},   {"national_park", "boundary-national_park"},
-      {"nature_reserve", "leisure-nature_reserve"}};
+  static std::unordered_map<std::string, std::string> const kTypes = {{"wood", "landuse-forest"},
+                                                                      {"forest", "landuse-forest"},
+                                                                      {"rock", "natural-bare_rock"},
+                                                                      {"ice", "natural-glacier"},
+                                                                      {"swamp", "natural-wetland"},
+                                                                      {"cemetery", "landuse-cemetery"},
+                                                                      {"grave_yard", "landuse-cemetery"},
+                                                                      {"grassland", "landuse-grass"},
+                                                                      {"national_park", "boundary-national_park"},
+                                                                      {"nature_reserve", "leisure-nature_reserve"}};
   if (auto const it = kTypes.find(kind); it != kTypes.end())
     return FindType({it->second});
   return FindType({"landuse-" + kind, "natural-" + kind, "leisure-" + kind, "amenity-" + kind, "tourism-" + kind,
@@ -96,8 +101,9 @@ std::string GetAreaType(std::string const & kind)
 
 std::string GetPoiType(mvt::Feature const & f)
 {
-  static std::array<char const *, 11> constexpr kKeys = {"amenity", "shop",   "tourism", "leisure", "historic", "railway",
-                                                         "highway", "office", "man_made", "emergency", "sport"};
+  static std::array<char const *, 11> constexpr kKeys = {"amenity",  "shop",      "tourism", "leisure",
+                                                         "historic", "railway",   "highway", "office",
+                                                         "man_made", "emergency", "sport"};
   // Shortbread has the original tags.
   for (auto const * key : kKeys)
   {
