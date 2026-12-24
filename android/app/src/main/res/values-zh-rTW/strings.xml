@@ -1091,4 +1091,10 @@
     <string name="editor_duplicates_title">地圖上可能已有此地點</string>
     <string name="editor_duplicates_message">附近有相似的地點：</string>
     <string name="editor_duplicates_add">仍然新增</string>
+    <string name="photo">相片</string>
+    <string name="photo_add">新增相片（只儲存在本機）</string>
+    <string name="photo_add_failed">無法新增相片</string>
+    <string name="photo_delete">刪除這張相片？</string>
+    <string name="photo_online_title">顯示網路相片</string>
+    <string name="photo_online_summary">開啟地點時，會把地點名稱或位置傳送給 Wikimedia、Panoramax 和 Overpass API</string>
 </resources>

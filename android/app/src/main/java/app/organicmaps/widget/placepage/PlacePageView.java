@@ -87,6 +87,7 @@ import app.organicmaps.widget.placepage.sections.PlacePageLinksFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageOpeningHoursFragment;
 import app.organicmaps.widget.placepage.sections.PlacePagePhoneFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageTrackFragment;
+import app.organicmaps.widget.placepage.sections.PlacePagePhotosFragment;
 import app.organicmaps.widget.placepage.sections.PlacePageWikipediaFragment;
 
 import java.text.NumberFormat;
@@ -109,6 +110,7 @@ public class PlacePageView extends Fragment
   private static final String ADD_REVIEW_FRAGMENT_TAG = "ADD_REVIEW_FRAGMENT_TAG";
   private static final String BOOKMARK_FRAGMENT_TAG = "BOOKMARK_FRAGMENT_TAG";
   private static final String TRACK_FRAGMENT_TAG = "TRACK_FRAGMENT_TAG";
+  private static final String PHOTOS_FRAGMENT_TAG = "PHOTOS_FRAGMENT_TAG";
   private static final String WIKIPEDIA_FRAGMENT_TAG = "WIKIPEDIA_FRAGMENT_TAG";
   private static final String CHARGE_SOCKETS_FRAGMENT_TAG = "CHARGE_SOCKETS_FRAGMENT_TAG";
   private static final String PHONE_FRAGMENT_TAG = "PHONE_FRAGMENT_TAG";
@@ -908,6 +910,8 @@ public class PlacePageView extends Fragment
     }
     updateLinksView();
     updateOpeningHoursView();
+    updateViewFragment(PlacePagePhotosFragment.class, PHOTOS_FRAGMENT_TAG, R.id.place_page_photos_fragment,
+                       !mMapObject.isTrack());
     updateWikipediaView();
     updateBookmarkView();
     updateChargeSocketsView();

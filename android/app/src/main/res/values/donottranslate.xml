@@ -73,6 +73,7 @@
   <string name="tag_menu_collapse" translatable="false">collapse</string>
   <string name="tag_height_limited" translatable="false">height limited</string>
 
+  <string name="pref_online_photos" translatable="false">OnlinePhotos</string>
   <string name="pref_privacy" translatable="false">pref_privacy</string>
   <string name="pref_search_history" translatable="false">pref_search_history</string>
   <string name="never_enum_value" translatable="false">NEVER</string>

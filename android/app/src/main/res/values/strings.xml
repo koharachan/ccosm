@@ -1165,4 +1165,10 @@
     <string name="editor_duplicates_title">Is it already on the map?</string>
     <string name="editor_duplicates_message">There are similar places nearby:</string>
     <string name="editor_duplicates_add">Add anyway</string>
+    <string name="photo">Photo</string>
+    <string name="photo_add">Add a photo (only on this device)</string>
+    <string name="photo_add_failed">Can’t add the photo</string>
+    <string name="photo_delete">Delete the photo?</string>
+    <string name="photo_online_title">Show photos from the Internet</string>
+    <string name="photo_online_summary">The location or the title of an opened place is sent to Wikimedia, Panoramax and Overpass API</string>
 </resources>
