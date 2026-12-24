@@ -67,9 +67,9 @@ add_subdirectory(monocypher)
 
 add_subdirectory(vulkan_wrapper)
 
-if (PLATFORM_DESKTOP)
-  add_subdirectory(libtess2)
+add_subdirectory(libtess2)
 
+if (PLATFORM_DESKTOP)
   set(GLFW_BUILD_DOCS OFF CACHE BOOL "")
   set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "")
   set(GLFW_BUILD_TESTS OFF CACHE BOOL "")

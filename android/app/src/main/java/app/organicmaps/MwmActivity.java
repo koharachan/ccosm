@@ -33,6 +33,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -120,6 +121,7 @@ import app.organicmaps.sdk.widget.placepage.PlacePageData;
 import app.organicmaps.search.FloatingSearchToolbarController;
 import app.organicmaps.search.SearchActivity;
 import app.organicmaps.search.SearchFragment;
+import app.organicmaps.settings.OnlineMapSource;
 import app.organicmaps.settings.RoutingOptionsActivity;
 import app.organicmaps.settings.SettingsActivity;
 import app.organicmaps.util.SharingUtils;
@@ -1214,12 +1216,23 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @CallSuper
+  /// Licenses of vector tiles require to show it on the map.
+  public void updateMapAttribution()
+  {
+    final TextView attribution = findViewById(R.id.map_attribution);
+    final boolean isOnline = Framework.nativeIsOnlineMapEnabled();
+    UiUtils.showIf(isOnline, attribution);
+    if (isOnline)
+      attribution.setText(OnlineMapSource.fromUrl(Framework.nativeGetOnlineMapUrl()).attribution);
+  }
+
   @Override
   protected void onResume()
   {
     super.onResume();
     ThemeSwitcher.INSTANCE.restart(mMapController.isRenderingActive());
     refreshSearchToolbar();
+    updateMapAttribution();
     setFullscreen(isFullscreen());
     makeNavigationBarTransparentInLightMode();
     if (ChoosePositionMode.get() != ChoosePositionMode.None)

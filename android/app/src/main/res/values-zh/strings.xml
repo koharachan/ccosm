@@ -1086,4 +1086,9 @@
     <string name="photo_delete">删除这张照片？</string>
     <string name="photo_online_title">显示网络照片</string>
     <string name="photo_online_summary">打开地点时，会把地点名称或位置发送给 Wikimedia、Panoramax 和 Overpass API</string>
+  <string name="button_layer_online">在线地图</string>
+  <string name="online_map_source">在线地图来源</string>
+  <string name="online_map_custom">自定义服务器</string>
+  <string name="online_map_custom_hint">填写 TileJSON 地址，或包含 {z}/{x}/{y} 的瓦片地址。支持 OpenMapTiles 和 Shortbread 格式。</string>
+  <string name="online_map_wrong_url">地址需要以 https:// 或 http:// 开头</string>
 </resources>

@@ -129,6 +129,9 @@ std::string_view constexpr kMapModeKey = "MapMode";
 std::string_view constexpr kMapModeDrivingTrafficKey = "DrivingModeHasTraffic";
 std::string_view constexpr kMapModePublicTransportTransitLinesKey = "PublicTransportModeHasTransitLines";
 std::string_view constexpr kContourLinesKey = "HasContourLinesLayer";
+std::string_view constexpr kOnlineMapKey = "HasOnlineMapLayer";
+std::string_view constexpr kOnlineMapUrlKey = "OnlineMapUrl";
+std::string_view constexpr kDefaultOnlineMapUrl = "https://tiles.openfreemap.org/planet";
 std::string_view constexpr kOutdoorKey = "HasOutdoorLayer";
 std::string_view constexpr kTrafficSimplifiedColorsKey = "TrafficSimplifiedColors";
 std::string_view constexpr kLargeFontsSize = "LargeFontsSize";
@@ -322,7 +325,9 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
 }
 
 Framework::Framework(FrameworkParams const & params, bool loadMaps)
-  : m_enabledDiffs(params.m_enableDiffs)
+  : m_onlineMap([this](m2::RectD const & rect)
+{ GetPlatform().RunTask(Platform::Thread::Gui, [this, rect]() { InvalidateRect(rect); }); })
+  , m_enabledDiffs(params.m_enableDiffs)
   , m_isRenderingEnabled(true)
   , m_transitManager(m_featuresFetcher.GetDataSource(),
                      [this](FeatureCallback const & fn, vector<FeatureID> const & features)
@@ -413,6 +418,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   // m_trafficManager.SetSimplifiedColorScheme(LoadTrafficSimplifiedColors());
 
   m_isolinesManager.SetEnabled(HasContourLinesLayer());
+
+  if (HasOnlineMapLayer())
+    m_onlineMap.SetSource(GetOnlineMapUrl());
 
   InitTransliteration();
   LOG(LDEBUG, ("Transliterators initialized"));
@@ -1555,10 +1563,18 @@ bool Framework::GetDistanceAndAzimut(m2::PointD const & point, double lat, doubl
 void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFactory, DrapeCreationParams && params)
 {
   auto idReadFn = [this](df::MapDataProvider::TReadCallback<FeatureID const> const & fn, m2::RectD const & r,
-                         int scale) -> void { m_featuresFetcher.ForEachFeatureID(r, fn, scale); };
+                         int scale) -> void
+  {
+    if (!m_onlineMap.ForEachFeatureID(r, scale, fn))
+      m_featuresFetcher.ForEachFeatureID(r, fn, scale);
+  };
 
   auto featureReadFn = [this](df::MapDataProvider::TReadCallback<FeatureType> const & fn,
-                              vector<FeatureID> const & ids) -> void { m_featuresFetcher.ReadFeatures(fn, ids); };
+                              vector<FeatureID> const & ids) -> void
+  {
+    if (!m_onlineMap.ReadFeatures(ids, fn))
+      m_featuresFetcher.ReadFeatures(fn, ids);
+  };
 
   auto myPositionModeChangedFn = [this](location::EMyPositionMode mode, bool routingActive)
   {
@@ -2327,6 +2343,9 @@ place_page::Info Framework::BuildPlacePageInfo(place_page::BuildInfo const & bui
   }
 
   FeatureID selectedFeature = buildInfo.m_featureId;
+  // There are no details in vector tiles.
+  if (m_onlineMap.IsOnlineFeature(selectedFeature))
+    selectedFeature = {};
   auto const isFeatureMatchingEnabled = buildInfo.IsFeatureMatchingEnabled();
 
   // Using VisualParams inside FindTrackInTapPosition/GetDefaultTapRect requires drapeEngine.
@@ -2912,6 +2931,33 @@ void Framework::SetContourLinesLayer(bool const hasContourLines)
 
   settings::Set(kContourLinesKey, hasContourLines);
   RefreshForMapMode();
+}
+
+bool Framework::HasOnlineMapLayer() const
+{
+  bool hasOnlineMap = false;
+  UNUSED_VALUE(settings::Get(kOnlineMapKey, hasOnlineMap));
+  return hasOnlineMap;
+}
+
+void Framework::SetOnlineMapLayer(bool hasOnlineMap)
+{
+  settings::Set(kOnlineMapKey, hasOnlineMap);
+  m_onlineMap.SetSource(hasOnlineMap ? GetOnlineMapUrl() : std::string());
+  InvalidateRect(mercator::Bounds::FullRect());
+}
+
+std::string Framework::GetOnlineMapUrl() const
+{
+  std::string url;
+  return settings::Get(kOnlineMapUrlKey, url) && !url.empty() ? url : std::string(kDefaultOnlineMapUrl);
+}
+
+void Framework::SetOnlineMapUrl(std::string const & url)
+{
+  settings::Set(kOnlineMapUrlKey, url);
+  if (HasOnlineMapLayer())
+    SetOnlineMapLayer(true);
 }
 
 bool Framework::HasBuildings3d()

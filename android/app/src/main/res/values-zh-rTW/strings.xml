@@ -1097,4 +1097,9 @@
     <string name="photo_delete">刪除這張相片？</string>
     <string name="photo_online_title">顯示網路相片</string>
     <string name="photo_online_summary">開啟地點時，會把地點名稱或位置傳送給 Wikimedia、Panoramax 和 Overpass API</string>
+  <string name="button_layer_online">線上地圖</string>
+  <string name="online_map_source">線上地圖來源</string>
+  <string name="online_map_custom">自訂伺服器</string>
+  <string name="online_map_custom_hint">填寫 TileJSON 位址，或包含 {z}/{x}/{y} 的圖磚位址。支援 OpenMapTiles 和 Shortbread 格式。</string>
+  <string name="online_map_wrong_url">位址需要以 https:// 或 http:// 開頭</string>
 </resources>

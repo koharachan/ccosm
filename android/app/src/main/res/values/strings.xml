@@ -1171,4 +1171,9 @@
     <string name="photo_delete">Delete the photo?</string>
     <string name="photo_online_title">Show photos from the Internet</string>
     <string name="photo_online_summary">The location or the title of an opened place is sent to Wikimedia, Panoramax and Overpass API</string>
+  <string name="button_layer_online">Online map</string>
+  <string name="online_map_source">Online map source</string>
+  <string name="online_map_custom">Custom server</string>
+  <string name="online_map_custom_hint">Address of a TileJSON file or a template with {z}/{x}/{y}. Supported schemas: OpenMapTiles and Shortbread.</string>
+  <string name="online_map_wrong_url">The address should start with https:// or http://</string>
 </resources>

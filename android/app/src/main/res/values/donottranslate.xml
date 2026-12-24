@@ -124,4 +124,9 @@
   <string name="kw_label" translatable="false">%s kW</string>
   <string name="phone_format" translatable="false">+ XX X XX XX XX</string>
   <string name="download_resources_custom_url_hint" translatable="false">https://cdn-fi-1.comaps.app/</string>
+  <string name="openfreemap" translatable="false">OpenFreeMap</string>
+  <string name="versatiles" translatable="false">VersaTiles</string>
+  <string name="attribution_openfreemap" translatable="false">OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
+  <string name="attribution_versatiles" translatable="false">VersaTiles © OpenStreetMap</string>
+  <string name="attribution_openmaptiles" translatable="false">© OpenMapTiles © OpenStreetMap</string>
 </resources>

@@ -1747,6 +1747,27 @@ JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsTransitSch
   return static_cast<jboolean>(frm()->PublicTransportMapModeHasTransitLines());
 }
 
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineMapEnabled(JNIEnv * env, jclass,
+                                                                                    jboolean enabled)
+{
+  frm()->SetOnlineMapLayer(static_cast<bool>(enabled));
+}
+
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsOnlineMapEnabled(JNIEnv * env, jclass)
+{
+  return static_cast<jboolean>(frm()->HasOnlineMapLayer());
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineMapUrl(JNIEnv * env, jclass, jstring url)
+{
+  frm()->SetOnlineMapUrl(jni::ToNativeString(env, url));
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetOnlineMapUrl(JNIEnv * env, jclass)
+{
+  return jni::ToJavaString(env, frm()->GetOnlineMapUrl());
+}
+
 JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetIsolinesLayerEnabled(JNIEnv * env, jclass,
                                                                                         jboolean enabled)
 {

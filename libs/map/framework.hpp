@@ -46,6 +46,8 @@
 #include "storage/storage.hpp"
 #include "storage/storage_defines.hpp"
 
+#include "online_map/online_map.hpp"
+
 #include "platform/location.hpp"
 #include "platform/platform.hpp"
 #include "platform/safe_callback.hpp"
@@ -194,6 +196,8 @@ protected:
 
   FeaturesFetcher m_featuresFetcher;
 
+  online_map::OnlineMap m_onlineMap;
+
   // The order matters here: DisplayedCategories may be used only
   // after classificator is loaded by |m_featuresFetcher|.
   std::unique_ptr<search::DisplayedCategories> m_displayedCategories;
@@ -307,6 +311,14 @@ public:
 
   /// Set if the map has contour lines
   void SetContourLinesLayer(bool const hasContourLinesLayer);
+
+  /// If vector tiles are downloaded instead of using the offline map for drawing.
+  bool HasOnlineMapLayer() const;
+  void SetOnlineMapLayer(bool hasOnlineMap);
+
+  /// Address of a TileJSON file or a template with {z}, {x} and {y}.
+  std::string GetOnlineMapUrl() const;
+  void SetOnlineMapUrl(std::string const & url);
 
   /// Set if the map has 3D buildings
   bool HasBuildings3d();

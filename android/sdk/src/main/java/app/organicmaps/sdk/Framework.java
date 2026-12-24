@@ -319,6 +319,15 @@ public class Framework
 
   public static native boolean nativeIsIsolinesLayerEnabled();
 
+  public static native void nativeSetOnlineMapEnabled(boolean enabled);
+
+  public static native boolean nativeIsOnlineMapEnabled();
+
+  public static native void nativeSetOnlineMapUrl(@NonNull String url);
+
+  @NonNull
+  public static native String nativeGetOnlineMapUrl();
+
   public static native void nativeSetOutdoorsLayerEnabled(boolean enabled);
 
   public static native boolean nativeIsOutdoorsLayerEnabled();
