@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly update of planet tiles
+
+[Timer]
+OnCalendar=Sat *-*-* 20:00:00 UTC
+Persistent=true
+Unit=tile-update@planet.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Update of %i tiles
+After=network-online.target tile-server.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tile-server/pipeline/update.sh %i
+User=tiles
+Group=tiles
+# 生成瓦片时优先保证在线服务。
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+MemoryMax=40G

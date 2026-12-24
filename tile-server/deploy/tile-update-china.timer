@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily update of China tiles
+
+[Timer]
+OnCalendar=*-*-* 18:00:00 UTC
+Persistent=true
+Unit=tile-update@china.service
+
+[Install]
+WantedBy=timers.target

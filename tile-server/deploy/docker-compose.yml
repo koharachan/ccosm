@@ -1,0 +1,14 @@
+services:
+  tile-server:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    # 桥接网络的地址转换会降低吞吐量。
+    network_mode: host
+    volumes:
+      - ./config.toml:/etc/tile-server/config.toml:ro
+      - /srv/tiles:/srv/tiles:ro
+    ulimits:
+      nofile: 1048576
+    stop_grace_period: 30s
