@@ -744,6 +744,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     showPositionChooser(ChoosePositionMode.Editor, isBusiness, applyPosition);
   }
 
+  private static final int MIN_EDITOR_ZOOM = 18;
+
   private void showPositionChooser(ChoosePositionMode mode, boolean isBusiness, boolean applyPosition)
   {
     closeFloatingToolbarsAndPanels(false);
@@ -751,6 +753,13 @@ public class MwmActivity extends BaseMwmFragmentActivity
     UiUtils.show(mPointChooser);
     mMapButtonsViewModel.setButtonsHidden(true);
     ChoosePositionMode.set(mode, isBusiness, applyPosition);
+    // It's impossible to choose the exact place on a small scale.
+    if (mode == ChoosePositionMode.Editor && !applyPosition
+        && Framework.nativeGetDrawScale() < MIN_EDITOR_ZOOM)
+    {
+      final double[] center = Framework.nativeGetScreenRectCenter();
+      Framework.nativeSetViewportCenter(center[0], center[1], MIN_EDITOR_ZOOM);
+    }
     refreshLightStatusBar();
   }
 

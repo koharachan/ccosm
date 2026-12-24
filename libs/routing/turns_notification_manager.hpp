@@ -47,6 +47,7 @@ public:
   bool IsEnabled() const { return m_enabled; }
   void Enable(bool enable);
   std::string GetLocale() const { return m_getTtsText.GetLocale(); }
+  std::string GetPhrase(std::string const & textId) const { return m_getTtsText.GetPhrase(textId); }
   void SetLengthUnits(measurement_utils::Units units);
   void SetSpeedMetersPerSecond(double speed);
   void SetLocale(std::string const & locale) { m_getTtsText.SetLocale(locale); }

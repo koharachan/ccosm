@@ -33,3 +33,6 @@
 # An alternative fix is to update androidx.work:work to 2.11.2, but it requires minSDK 23
 -keep class androidx.work.impl.WorkDatabase { *; }
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
+
+# Fields and methods of sherpa-onnx are accessed from its native code.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

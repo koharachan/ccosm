@@ -170,6 +170,11 @@ public final class Editor
     nativeCreateMapObject(category.getType());
   }
   public static native void nativeCreateMapObject(@NonNull String type);
+  /**
+   * @return titles and distances of places near the edited one which have the same name or type.
+   */
+  @NonNull
+  public static native String[] nativeFindSimilarPlaces();
   public static native void nativeCreateNote(String text);
   public static native void nativePlaceDoesNotExist(@NonNull String comment);
   public static native void nativeRollbackMapObject();

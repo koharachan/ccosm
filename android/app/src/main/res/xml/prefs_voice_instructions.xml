@@ -8,6 +8,20 @@
       android:title="@string/pref_tts_enable_title"
       android:widgetLayout="@layout/preference_switch"
       app:iconSpaceReserved="false"/>
+  <Preference
+      android:key="@string/pref_tts_guide"
+      android:title="@string/voice_guide_title"
+      android:summary="@string/voice_guide_message"
+      android:persistent="false"
+      app:isPreferenceVisible="false"
+      app:singleLineTitle="false"
+      app:iconSpaceReserved="false"/>
+  <ListPreference
+      android:key="@string/pref_tts_voice"
+      android:title="@string/voice_title"
+      android:persistent="false"
+      app:singleLineTitle="false"
+      app:iconSpaceReserved="false"/>
   <SwitchPreferenceCompat
       android:key="@string/pref_tts_street_names"
       android:title="@string/pref_tts_street_names_title"
@@ -15,6 +29,14 @@
       android:summary="@string/pref_tts_street_names_description"
       android:widgetLayout="@layout/preference_switch"
       android:defaultValue="false"
+      app:iconSpaceReserved="false"/>
+  <SwitchPreferenceCompat
+      android:key="@string/pref_tts_details"
+      android:title="@string/voice_details_title"
+      android:summary="@string/voice_details_summary"
+      android:persistent="false"
+      android:widgetLayout="@layout/preference_switch"
+      app:singleLineTitle="false"
       app:iconSpaceReserved="false"/>
   <ListPreference
       android:key="@string/pref_tts_language"
@@ -30,6 +52,34 @@
       android:key="@string/pref_tts_test_voice"
       app:isPreferenceVisible="false"
       android:title="@string/pref_tts_test_voice_title"
+      app:iconSpaceReserved="false"/>
+  <Preference
+      android:key="@string/pref_tts_model"
+      android:title="@string/voice_model_title"
+      android:summary="@string/voice_model_summary"
+      android:persistent="false"
+      app:singleLineTitle="false"
+      app:iconSpaceReserved="false"/>
+  <Preference
+      android:key="@string/pref_tts_import"
+      android:title="@string/voice_import_title"
+      android:summary="@string/voice_import_summary"
+      android:persistent="false"
+      app:singleLineTitle="false"
+      app:iconSpaceReserved="false"/>
+  <Preference
+      android:key="@string/pref_tts_remove"
+      android:title="@string/voice_remove_title"
+      android:persistent="false"
+      app:isPreferenceVisible="false"
+      app:singleLineTitle="false"
+      app:iconSpaceReserved="false"/>
+  <Preference
+      android:key="@string/pref_tts_api"
+      android:title="@string/voice_api_title"
+      android:summary="@string/voice_api_summary"
+      android:persistent="false"
+      app:singleLineTitle="false"
       app:iconSpaceReserved="false"/>
   <Preference
       android:key="@string/pref_tts_open_system_settings"

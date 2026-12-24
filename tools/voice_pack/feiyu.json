@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "feiyu",
+  "name": "大肥鱼",
+  "author": "FeiyuVoice-CosyVoice3 by Esmerubphire, 原始音频 星落落_oi",
+  "license": "未授权再分发，仅供个人使用",
+  "language": "zh-Hans",
+  "lines": {
+    "select": ["大肥鱼来啦，今天也由我陪你出发。"],
+    "start": ["坐稳扶好，大肥鱼要带你游出去啦。"],
+    "arrive": ["到啦到啦，大肥鱼顺利把你送到目的地。"],
+    "recalculate": ["哎呀，游错方向了，大肥鱼重新找路。"]
+  }
+}

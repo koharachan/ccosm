@@ -128,6 +128,8 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.lifecycle.process)
+    // Offline speech synthesis.
+    implementation("com.k2fsa.sherpa.onnx:sherpa-onnx:2.0.4@aar")
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     coreLibraryDesugaring(libs.android.tools.desugar)

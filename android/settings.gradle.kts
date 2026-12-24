@@ -14,6 +14,17 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url = URI("https://www.jitpack.io") } // MPAndroidChart
+        // The Android library of sherpa-onnx is published only as a file of a GitHub release.
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    url = URI("https://github.com/k2-fsa/sherpa-onnx/releases/download")
+                    patternLayout { artifact("v[revision]/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("com.k2fsa.sherpa.onnx", "sherpa-onnx") }
+        }
     }
 }
 rootProject.name = "CoMaps"

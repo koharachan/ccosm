@@ -1134,4 +1134,35 @@
     <string name="osm_trace_mode_walking">Walking</string>
     <string name="osm_trace_mode_transit">Public transport</string>
     <string name="osm_trace_unnamed_place">Unnamed place</string>
+    <!-- SECTION: Voices -->
+    <string name="voice_title">Voice</string>
+    <string name="voice_auto">Automatic</string>
+    <string name="voice_auto_now">Automatic: %1$s</string>
+    <string name="voice_replaced">The chosen voice doesn\'t work, the built-in one is used</string>
+    <string name="voice_guide_title">No voice for your language</string>
+    <string name="voice_guide_message">Your device has no text-to-speech engine for this language. Choose another voice below, download an offline voice, or tap here to open the system speech settings.</string>
+    <string name="voice_details_title">Announce lanes and speed limits</string>
+    <string name="voice_details_summary">Recommended lanes, changes of the speed limit and speeding</string>
+    <string name="voice_model_title">Offline voice models</string>
+    <string name="voice_model_summary">Speak street names without the Internet and system engines</string>
+    <string name="voice_model_downloading">Downloading %1$s: %2$d%%. Tap to cancel.</string>
+    <string name="voice_model_download">Download %1$s, %2$s</string>
+    <string name="voice_model_delete">Delete %1$s</string>
+    <string name="voice_download_failed">Download failed. Try again to continue it.</string>
+    <string name="voice_import_title">Import a voice pack</string>
+    <string name="voice_import_summary">A zip file with voice.json</string>
+    <string name="voice_import_file">Choose a file</string>
+    <string name="voice_import_url">Download from a link</string>
+    <string name="voice_import_failed">Can\'t import the voice pack</string>
+    <string name="voice_remove_title">Delete this voice pack</string>
+    <string name="voice_api_title">OpenAI compatible speech server</string>
+    <string name="voice_api_summary">Texts of instructions, including street names, are sent to this server</string>
+    <string name="voice_api_url">Address, for example https://example.com/v1</string>
+    <string name="voice_api_model">Model</string>
+    <string name="voice_api_voice">Voice</string>
+    <string name="voice_api_key">API key (optional)</string>
+    <string name="voice_api_wrong_url">The address should start with https:// or http://</string>
+    <string name="editor_duplicates_title">Is it already on the map?</string>
+    <string name="editor_duplicates_message">There are similar places nearby:</string>
+    <string name="editor_duplicates_add">Add anyway</string>
 </resources>

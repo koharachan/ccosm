@@ -168,6 +168,8 @@ public class NavigationService extends Service implements LocationListener
 
   @Nullable
   private NavigationTraceRecorder mTraceRecorder;
+  private boolean mStarted;
+  private boolean mRouteFinished;
 
   @Override
   public void onCreate()
@@ -191,7 +193,9 @@ public class NavigationService extends Service implements LocationListener
     mNotificationBuilder = null;
     mCarNotificationExtender = null;
     MwmApplication.from(this).getLocationHelper().removeListener(this);
-    TtsPlayer.INSTANCE.stop();
+    // Don't interrupt the message about the arrival.
+    if (!mRouteFinished)
+      TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
 
@@ -261,6 +265,10 @@ public class NavigationService extends Service implements LocationListener
     if (mTraceRecorder == null)
       mTraceRecorder = NavigationTraceRecorder.start(this);
 
+    if (!mStarted)
+      TtsPlayer.INSTANCE.playStart();
+    mStarted = true;
+
     final LocationHelper locationHelper = MwmApplication.from(this).getLocationHelper();
 
     // Subscribe to location updates. This call is idempotent.
@@ -304,6 +312,7 @@ public class NavigationService extends Service implements LocationListener
     // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
+      mRouteFinished = true;
       routingController.cancel();
       MwmApplication.from(this).getLocationHelper().restartWithNewMode();
       stopSelf();

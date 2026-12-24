@@ -28,6 +28,8 @@ public:
   std::string GetTurnNotification(Notification const & notification) const;
 
   std::string GetRecalculatingNotification() const;
+  /// @return a whole phrase from sound-strings, for example "you_have_reached_the_destination".
+  std::string GetPhrase(std::string const & textId) const { return GetTextById(textId); }
 
   std::string GetOffRouteNotification(uint32_t distanceUnits, measurement_utils::Units lengthUnits) const;
 

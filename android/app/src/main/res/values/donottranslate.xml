@@ -20,6 +20,13 @@
   <string name="pref_tts_language" translatable="false">TtsLanguage</string>
   <string name="pref_tts_volume" translatable="false">TtsVolume</string>
   <string name="pref_tts_test_voice" translatable="false">TtsTestVoice</string>
+  <string name="pref_tts_voice" translatable="false">TtsVoice</string>
+  <string name="pref_tts_guide" translatable="false">TtsGuide</string>
+  <string name="pref_tts_details" translatable="false">TtsLanesAndLimits</string>
+  <string name="pref_tts_model" translatable="false">TtsModel</string>
+  <string name="pref_tts_import" translatable="false">TtsImport</string>
+  <string name="pref_tts_remove" translatable="false">TtsRemove</string>
+  <string name="pref_tts_api" translatable="false">TtsApi</string>
   <string name="pref_tts_info" translatable="false">TtsInfo</string>
   <string name="pref_tts_info_link" translatable="false">TtsInfoLink</string>
   <string name="pref_tts_speed_cameras" translatable="false">SpeedCameras</string>

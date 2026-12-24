@@ -219,6 +219,12 @@ public:
   void SetLastUsedRouter(routing::RouterType type);
   // Sound notifications for turn instructions.
   void EnableTurnNotifications(bool enable) { m_routingSession.EnableTurnNotifications(enable); }
+  std::string GetTurnNotificationsPhrase(std::string const & textId) const
+  {
+    return m_routingSession.GetTurnNotificationsPhrase(textId);
+  }
+  /// Enables announcements of lanes and speed limits.
+  void EnableDetailedNotifications(bool enable) { m_routingSession.EnableDetailedNotifications(enable); }
   bool AreTurnNotificationsEnabled() const { return m_routingSession.AreTurnNotificationsEnabled(); }
   /// \brief Sets a locale for TTS.
   /// \param locale is a string with locale code. For example "en", "ru", "zh-Hant" and so on.

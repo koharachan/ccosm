@@ -234,6 +234,10 @@ public:
   void SetTurnNotificationsLocale(std::string const & locale);
   bool AreTurnNotificationsEnabled() const;
   std::string GetTurnNotificationsLocale() const;
+  std::string GetTurnNotificationsPhrase(std::string const & textId) const
+  {
+    return m_turnNotificationsMgr.GetPhrase(textId);
+  }
   void SetLocaleWithJsonForTesting(std::string const & json, std::string const & locale);
 
   void EmitCloseRoutingEvent() const;

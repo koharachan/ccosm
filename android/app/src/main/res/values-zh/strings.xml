@@ -1049,4 +1049,35 @@
     <string name="osm_trace_mode_walking">步行</string>
     <string name="osm_trace_mode_transit">公共交通</string>
     <string name="osm_trace_unnamed_place">未命名地点</string>
+    <!-- SECTION: Voices -->
+    <string name="voice_title">语音</string>
+    <string name="voice_auto">自动选择</string>
+    <string name="voice_auto_now">自动选择：%1$s</string>
+    <string name="voice_replaced">所选语音无法使用，已改用内置语音</string>
+    <string name="voice_guide_title">没有可用的语音</string>
+    <string name="voice_guide_message">您的设备没有支持当前语言的语音引擎。请在下方选择其他语音、下载离线语音，或点按此处打开系统语音设置。</string>
+    <string name="voice_details_title">播报车道和限速</string>
+    <string name="voice_details_summary">推荐车道、限速变化和超速提醒</string>
+    <string name="voice_model_title">离线语音模型</string>
+    <string name="voice_model_summary">无需联网和系统引擎即可播报道路名称</string>
+    <string name="voice_model_downloading">正在下载 %1$s：%2$d%%，点按取消。</string>
+    <string name="voice_model_download">下载 %1$s，%2$s</string>
+    <string name="voice_model_delete">删除 %1$s</string>
+    <string name="voice_download_failed">下载失败，再次点按可继续下载。</string>
+    <string name="voice_import_title">导入语音包</string>
+    <string name="voice_import_summary">包含 voice.json 的 zip 文件</string>
+    <string name="voice_import_file">选择文件</string>
+    <string name="voice_import_url">从链接下载</string>
+    <string name="voice_import_failed">无法导入语音包</string>
+    <string name="voice_remove_title">删除此语音包</string>
+    <string name="voice_api_title">OpenAI 兼容语音服务</string>
+    <string name="voice_api_summary">播报文字（包括道路名称）会发送到此服务器</string>
+    <string name="voice_api_url">地址，例如 https://example.com/v1</string>
+    <string name="voice_api_model">模型</string>
+    <string name="voice_api_voice">音色</string>
+    <string name="voice_api_key">API 密钥（可选）</string>
+    <string name="voice_api_wrong_url">地址应以 https:// 或 http:// 开头</string>
+    <string name="editor_duplicates_title">地图上可能已有此地点</string>
+    <string name="editor_duplicates_message">附近有相似的地点：</string>
+    <string name="editor_duplicates_add">仍然添加</string>
 </resources>

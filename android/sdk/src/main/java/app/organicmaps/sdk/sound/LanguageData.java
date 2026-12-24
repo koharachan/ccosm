@@ -22,6 +22,17 @@ public class LanguageData
   public final String internalCode;
   public final boolean downloaded;
 
+  /// For voices which don't depend on the system.
+  LanguageData(String line, String name)
+  {
+    this.name = name;
+    final String[] parts = line.split(":");
+    final String[] codes = parts[0].split("-");
+    internalCode = parts.length > 1 ? parts[1] : codes[0];
+    locale = new Locale(codes[0], codes.length > 1 ? codes[1] : "");
+    downloaded = true;
+  }
+
   LanguageData(String line, String name, TextToSpeech tts) throws NotAvailableException, IllegalArgumentException
   {
     this.name = name;
@@ -34,13 +45,24 @@ public class LanguageData
     internalCode = (code == null ? language : code);
 
     String country = (parts.length > 1 ? parts[1] : "");
-    locale = new Locale(language, country);
+    Locale locale = new Locale(language, country);
 
     // tts.isLanguageAvailable() may throw IllegalArgumentException if the TTS is corrupted internally.
     int status = tts.isLanguageAvailable(locale);
+    // Some Chinese engines know only the language without a country.
+    if (status < TextToSpeech.LANG_AVAILABLE && "zh-Hans".equals(internalCode))
+    {
+      final int statusWithoutCountry = tts.isLanguageAvailable(Locale.CHINESE);
+      if (statusWithoutCountry > status)
+      {
+        status = statusWithoutCountry;
+        locale = Locale.CHINESE;
+      }
+    }
     if (status < TextToSpeech.LANG_MISSING_DATA)
       throw new NotAvailableException(locale);
 
+    this.locale = locale;
     downloaded = (status >= TextToSpeech.LANG_AVAILABLE);
   }
 

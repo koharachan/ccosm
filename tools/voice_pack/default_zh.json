@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "default-zh",
+  "name": "内置中文女声",
+  "author": "Kokoro-82M-v1.1-zh by hexgrad, voice zf_001",
+  "license": "Apache-2.0",
+  "language": "zh-Hans",
+  "lines": {
+    "select": ["你好，我是内置中文语音，接下来由我为你导航。"],
+    "start": ["开始导航，请注意行车安全。"],
+    "arrive": ["您已到达目的地，本次导航结束。"],
+    "recalculate": ["您已偏离路线，正在重新规划路线"]
+  }
+}
