@@ -36,10 +36,9 @@ public:
   string GetName() const override { return "Dummy"; }
   void SetGuides(GuidesTracks && /* guides */) override {}
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                  bool adjustToPrevRoute, RouterDelegate const & delegate, Route & route) override
+                                  bool adjustToPrevRoute, RouterDelegate const & delegate, RoutesResult & result) override
   {
-    auto const routeId = route.GetRouteId();
-    route = Route("dummy", checkpoints.GetPoints().cbegin(), checkpoints.GetPoints().cend(), routeId);
+    result.MakeFrom(GetName(), Route("dummy", checkpoints.GetPoints().cbegin(), checkpoints.GetPoints().cend()));
     return m_result;
   }
 
@@ -63,11 +62,11 @@ struct DummyRoutingCallbacks
   explicit DummyRoutingCallbacks(uint32_t expectedCalls) : m_expected(expectedCalls), m_called(0) {}
 
   // ReadyCallbackOwnership callback
-  void operator()(shared_ptr<Route> route, RouterResultCode code)
+  void operator()(shared_ptr<RoutesResult> result, RouterResultCode code)
   {
-    CHECK(route, ());
+    CHECK(result, ());
     m_codes.push_back(code);
-    m_routeIds.push_back(route->GetRouteId());
+    m_routeIds.push_back(result->m_routesId);
     TestAndNotifyReadyCallbacks();
   }
 

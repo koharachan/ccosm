@@ -133,6 +133,8 @@ set(SRC
   route.cpp
   route.hpp
   route_point.hpp
+  route_summary.cpp
+  route_summary.hpp
   route_weight.cpp
   route_weight.hpp
   router.cpp

@@ -8,6 +8,7 @@
 #include "base/checked_cast.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <sstream>
 
 namespace routing
@@ -65,6 +66,80 @@ void RoutingOptions::SaveOptionsToSettings(RoutingOptions options)
   }
 
   settings::Set(settingsName, strings::to_string(static_cast<int32_t>(options.GetOptions())));
+}
+
+namespace
+{
+std::string GetRoutePreferenceKey(VehicleType type)
+{
+  switch (type)
+  {
+  case VehicleType::Car: return "route_preference_car";
+  case VehicleType::Pedestrian: return "route_preference_pedestrian";
+  default: return "route_preference_bicycle";
+  }
+}
+}  // namespace
+
+std::vector<RoutePreference> GetSupportedRoutePreferences(VehicleType type)
+{
+  using enum RoutePreference;
+  switch (type)
+  {
+  case VehicleType::Car: return {Recommended, PreferMotorways, AvoidMotorways, AvoidTolls, BigRoads, SmallRoads, Fastest};
+  case VehicleType::Bicycle: return {Recommended, Shortest, BigRoads, SmallRoads, AvoidSteps};
+  case VehicleType::Pedestrian: return {Recommended, BigRoads, SmallRoads, AvoidSteps};
+  default: return {};
+  }
+}
+
+RoutePreference LoadRoutePreference(VehicleType type)
+{
+  auto const supported = GetSupportedRoutePreferences(type);
+  uint32_t value = 0;
+  if (supported.empty() || !settings::Get(GetRoutePreferenceKey(type), value))
+    return RoutePreference::Recommended;
+
+  auto const it = std::find(supported.begin(), supported.end(), static_cast<RoutePreference>(value));
+  return it == supported.end() ? RoutePreference::Recommended : *it;
+}
+
+void SaveRoutePreference(VehicleType type, RoutePreference preference)
+{
+  auto const supported = GetSupportedRoutePreferences(type);
+  if (std::find(supported.begin(), supported.end(), preference) == supported.end())
+    return;
+
+  settings::Set(GetRoutePreferenceKey(type), static_cast<uint32_t>(preference));
+}
+
+void ApplyRoutePreference(RoutePreference preference, RoutingOptions & options)
+{
+  switch (preference)
+  {
+  case RoutePreference::AvoidMotorways: options.Add(RoutingOptions::Option::Motorway); break;
+  case RoutePreference::AvoidTolls: options.Add(RoutingOptions::Option::Toll); break;
+  case RoutePreference::AvoidSteps: options.Add(RoutingOptions::Option::Steps); break;
+  default: break;
+  }
+}
+
+std::string DebugPrint(RoutePreference preference)
+{
+  switch (preference)
+  {
+  case RoutePreference::Recommended: return "Recommended";
+  case RoutePreference::PreferMotorways: return "PreferMotorways";
+  case RoutePreference::AvoidMotorways: return "AvoidMotorways";
+  case RoutePreference::AvoidTolls: return "AvoidTolls";
+  case RoutePreference::BigRoads: return "BigRoads";
+  case RoutePreference::Fastest: return "Fastest";
+  case RoutePreference::Shortest: return "Shortest";
+  case RoutePreference::AvoidSteps: return "AvoidSteps";
+  case RoutePreference::SmallRoads: return "SmallRoads";
+  case RoutePreference::Count: return "Count";
+  }
+  UNREACHABLE();
 }
 
 void RoutingOptions::Add(RoutingOptions::Option type)

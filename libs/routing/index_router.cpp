@@ -295,11 +295,31 @@ unique_ptr<WorldGraph> IndexRouter::MakeSingleMwmWorldGraph()
   return worldGraph;
 }
 
-void IndexRouter::ClearState()
+void IndexRouter::ClearRouteCalculationState()
 {
   m_roadGraph.ClearState();
   m_directionsEngine->Clear();
   m_dataSource.FreeHandles();
+}
+
+void IndexRouter::ClearState()
+{
+  ClearRouteCalculationState();
+
+  // Drop the adjust-cache for both the active and the alternative routes so a later (re)build
+  // can't accidentally AdjustRoute against state from a cancelled session.
+  m_lastRoute.reset();
+  m_lastFakeEdges.reset();
+  m_routeCaches.clear();
+}
+
+void IndexRouter::SetActiveRoute(size_t idx)
+{
+  if (idx >= m_routeCaches.size())
+    return;
+
+  m_lastRoute = m_routeCaches[idx].m_route;
+  m_lastFakeEdges = m_routeCaches[idx].m_fakeEdges;
 }
 
 bool IndexRouter::FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
@@ -345,32 +365,82 @@ void IndexRouter::SetGuides(GuidesTracks && guides)
   m_guides = GuidesConnections(guides);
 }
 
+namespace
+{
+EdgeEstimator::Strategy GetStrategy(RoutePreference preference)
+{
+  switch (preference)
+  {
+  case RoutePreference::PreferMotorways: return EdgeEstimator::Strategy::Motorways;
+  case RoutePreference::BigRoads: return EdgeEstimator::Strategy::BigRoads;
+  case RoutePreference::SmallRoads: return EdgeEstimator::Strategy::SmallRoads;
+  case RoutePreference::Fastest: return EdgeEstimator::Strategy::Fastest;
+  case RoutePreference::Shortest: return EdgeEstimator::Strategy::Shortest;
+  default: return EdgeEstimator::Strategy::Normal;
+  }
+}
+
+RouteKind GetRouteKind(EdgeEstimator::Strategy strategy)
+{
+  switch (strategy)
+  {
+  case EdgeEstimator::Strategy::BigRoads: return RouteKind::BigRoads;
+  case EdgeEstimator::Strategy::SmallRoads: return RouteKind::SmallRoads;
+  default: return RouteKind::Usual;
+  }
+}
+}  // namespace
+
 RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                             bool adjustToPrevRoute, RouterDelegate const & delegate, Route & route)
+                                             bool adjustToPrevRoute, RouterDelegate const & delegate,
+                                             RoutesResult & result)
 {
   auto const & startPoint = checkpoints.GetStart();
   auto const & finalPoint = checkpoints.GetFinish();
 
+  Route route;
+  RouterResultCode code = RouterResultCode::RouteNotFound;
+
   try
   {
-    SCOPE_GUARD(featureRoadGraphClear, [this] { ClearState(); });
+    SCOPE_GUARD(featureRoadGraphClear, [this] { ClearRouteCalculationState(); });
 
+    bool doCalculate = true;
     if (adjustToPrevRoute && m_lastRoute && m_lastFakeEdges && finalPoint == m_lastRoute->GetFinish())
     {
       double const distanceToRoute = m_lastRoute->CalcDistance(startPoint);
       double const distanceToFinish = mercator::DistanceOnEarth(startPoint, finalPoint);
       if (distanceToRoute <= kAdjustRangeM && distanceToFinish >= kMinDistanceToFinishM)
       {
-        auto const code = AdjustRoute(checkpoints, startDirection, delegate, route);
+        code = AdjustRoute(checkpoints, startDirection, delegate, route);
         if (code != RouterResultCode::RouteNotFound)
-          return code;
-
-        LOG(LWARNING, ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(m_lastRoute->GetStart()),
-                       "start:", mercator::ToLatLon(startPoint), "finish:", mercator::ToLatLon(finalPoint)));
+          doCalculate = false;
+        else
+          LOG(LWARNING,
+              ("Can't adjust route, do full rebuild, prev start:", mercator::ToLatLon(m_lastRoute->GetStart()),
+               "start:", mercator::ToLatLon(startPoint), "finish:", mercator::ToLatLon(finalPoint)));
       }
     }
 
-    return DoCalculateRoute(checkpoints, startDirection, delegate, route);
+    if (doCalculate)
+    {
+      m_routeCaches.clear();
+      m_estimator->SetStrategy(GetStrategy(LoadRoutePreference(m_vehicleType)));
+      SCOPE_GUARD(resetStrategy, [this] { m_estimator->SetStrategy(EdgeEstimator::Strategy::Normal); });
+
+      code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+      route.SetKind(GetRouteKind(m_estimator->GetStrategy()));
+
+      // The user is already on the way if the route is being adjusted, there is nothing to choose from.
+      if (code == RouterResultCode::NoError && !adjustToPrevRoute)
+      {
+        result.MakeFrom(GetName(), std::move(route));
+        m_routeCaches.push_back({m_lastRoute, m_lastFakeEdges});
+        CalculateAlternatives(checkpoints, startDirection, delegate, result);
+        SetActiveRoute(0);
+        return code;
+      }
+    }
   }
   catch (RootException const & e)
   {
@@ -378,6 +448,93 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
                  e.what()));
     return RouterResultCode::InternalError;
   }
+
+  if (code == RouterResultCode::NoError)
+    result.MakeFrom(GetName(), std::move(route));
+
+  return code;
+}
+
+void IndexRouter::CalculateAlternatives(Checkpoints const & checkpoints, m2::PointD const & startDirection,
+                                        RouterDelegate const & delegate, RoutesResult & result)
+{
+  double constexpr kMaxDistanceM = 300'000.0;
+  double constexpr kMaxPedestrianDistanceM = 50'000.0;
+  uint32_t constexpr kTimeBudgetSec = 8;
+  size_t constexpr kMaxRoutes = 4;
+  double constexpr kMaxTimeFactor = 2.0;
+
+  using Strategy = EdgeEstimator::Strategy;
+
+  bool const isPedestrian = m_vehicleType == VehicleType::Pedestrian;
+  if (!isPedestrian && m_vehicleType != VehicleType::Car && m_vehicleType != VehicleType::Bicycle)
+    return;
+  // Routes along the guides are fixed by the guides.
+  if (m_guides.IsAttached())
+    return;
+  if (checkpoints.GetSummaryLengthBetweenPointsMeters() > (isPedestrian ? kMaxPedestrianDistanceM : kMaxDistanceM))
+    return;
+
+  // Own delegate: running out of the budget should not cancel the request which already has a route.
+  RouterDelegate altDelegate;
+  altDelegate.SetTimeout(kTimeBudgetSec);
+  altDelegate.SetPointCheckCallback([&](ms::LatLon const &)
+  {
+    if (delegate.IsCancelled())
+      altDelegate.Cancel();
+  });
+
+  SCOPE_GUARD(clearPenalties, [this] { m_estimator->ClearPenalizedRoads(); });
+  auto const penalize = [this](RouteBase const & route)
+  {
+    for (auto const & s : route.GetRouteSegments())
+      if (s.GetSegment().IsRealSegment())
+        m_estimator->PenalizeRoad(s.GetSegment().GetMwmId(), s.GetSegment().GetFeatureId());
+  };
+
+  auto const mainStrategy = m_estimator->GetStrategy();
+  double const maxTimeSec = result.m_routes.front().GetTotalTimeSec() * kMaxTimeFactor;
+
+  for (auto const & [strategy, avoidUsedRoads] :
+       {std::pair{Strategy::BigRoads, false}, {Strategy::SmallRoads, false}, {mainStrategy, true}, {mainStrategy, true}})
+  {
+    if (result.m_routes.size() >= kMaxRoutes || delegate.IsCancelled() || altDelegate.IsCancelled())
+      break;
+    if (strategy == mainStrategy && !avoidUsedRoads)
+      continue;
+
+    m_estimator->ClearPenalizedRoads();
+    if (avoidUsedRoads)
+      for (auto const & r : result.m_routes)
+        penalize(r);
+    m_estimator->SetStrategy(strategy);
+
+    Route candidate;
+    try
+    {
+      if (DoCalculateRoute(checkpoints, startDirection, altDelegate, candidate) != RouterResultCode::NoError)
+        continue;
+    }
+    catch (RootException const & e)
+    {
+      LOG(LWARNING, ("Can't calculate an alternative route:", e.what()));
+      break;
+    }
+
+    if (candidate.GetTotalTimeSec() > maxTimeSec)
+      continue;
+
+    bool const isDifferent = std::ranges::all_of(result.m_routes, [&candidate](RouteBase const & r)
+    { return candidate.FindMaxDiffMidpoint(r.GetRouteSegments()).has_value(); });
+    if (!isDifferent)
+      continue;
+
+    candidate.SetKind(avoidUsedRoads ? RouteKind::Usual : GetRouteKind(strategy));
+    result.m_routes.emplace_back(std::move(static_cast<RouteBase &>(candidate)));
+    m_routeCaches.push_back({m_lastRoute, m_lastFakeEdges});
+  }
+
+  LOG(LINFO, ("Routes found:", result.m_routes.size()));
 }
 
 std::vector<Segment> IndexRouter::GetBestOutgoingSegments(m2::PointD const & checkpoint, WorldGraph & graph)
@@ -623,8 +780,7 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       starter->Append(FakeEdgesContainer(std::move(subrouteStarter)));
   }
 
-  route.SetCurrentSubrouteIdx(checkpoints.GetPassedIdx());
-  route.SetSubroteAttrs(std::move(subroutes));
+  route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
   IndexGraphStarter::CheckValidRoute(segments);
 
@@ -636,11 +792,11 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
   LOG(LINFO, ("Route length:", route.GetTotalDistanceMeters(), "meters. ETA:", route.GetTotalTimeSec(), "seconds."));
 
-  m_lastRoute = make_unique<SegmentedRoute>(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
+  m_lastRoute = make_shared<SegmentedRoute>(checkpoints.GetStart(), checkpoints.GetFinish(), route.GetSubroutes());
   for (Segment const & segment : segments)
     m_lastRoute->AddStep(segment, mercator::FromLatLon(starter->GetPoint(segment, true /* front */)));
 
-  m_lastFakeEdges = make_unique<FakeEdgesContainer>(std::move(*starter));
+  m_lastFakeEdges = make_shared<FakeEdgesContainer>(std::move(*starter));
 
   return RouterResultCode::NoError;
 }
@@ -1055,8 +1211,7 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
   CHECK_EQUAL(result.m_path.size(), subrouteOffset, ());
 
-  route.SetCurrentSubrouteIdx(checkpoints.GetPassedIdx());
-  route.SetSubroteAttrs(std::move(subroutes));
+  route.SetSubroutes(std::move(subroutes), checkpoints.GetPassedIdx());
 
   auto const redressResult = RedressRoute(result.m_path, delegate.GetCancellable(), starter, route);
   if (redressResult != RouterResultCode::NoError)
@@ -1070,7 +1225,9 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
 RoutingOptions IndexRouter::GetRoutingOptions() const
 {
-  return RoutingOptions::LoadOptionsFromSettings(m_vehicleType);
+  auto options = RoutingOptions::LoadOptionsFromSettings(m_vehicleType);
+  ApplyRoutePreference(LoadRoutePreference(m_vehicleType), options);
+  return options;
 }
 
 unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph()

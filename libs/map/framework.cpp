@@ -2172,6 +2172,17 @@ void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
   auto placePageInfo = BuildPlacePageInfo(buildInfo);
   bool isRoutePoint = placePageInfo.IsRoutePoint();
 
+  if (!buildInfo.m_isLongTap && !isRoutePoint)
+  {
+    double constexpr kTouchRadiusInDp = 16.0;
+    double const radius = kTouchRadiusInDp * df::VisualParams::Instance().GetVisualScale() * m_currentModelView.GetScale();
+    if (m_routingManager.SelectRouteByPoint(buildInfo.m_mercator, radius))
+    {
+      DeactivateMapSelection();
+      return;
+    }
+  }
+
   if (m_routingManager.IsRoutingActive() && m_routingManager.GetCurrentRouterType() == routing::RouterType::Ruler &&
       !buildInfo.m_isLongTap && !isRoutePoint)
   {

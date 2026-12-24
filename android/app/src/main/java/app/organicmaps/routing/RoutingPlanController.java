@@ -17,10 +17,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
-import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.routing.RoutingController;
-import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.routing.TransitRouteInfo;
 import app.organicmaps.sdk.settings.RoadType;
@@ -48,8 +46,6 @@ public class RoutingPlanController extends ToolbarController
   private final WheelProgressView mProgressTransit;
   @NonNull
   private final WheelProgressView mProgressBicycle;
-  @NonNull
-  private final WheelProgressView mProgressRuler;
 
   @NonNull
   private final RoutingBottomMenuController mRoutingBottomMenuController;
@@ -100,8 +96,6 @@ public class RoutingPlanController extends ToolbarController
     mProgressPedestrian = progressFrame.findViewById(R.id.progress_pedestrian);
     mProgressTransit = progressFrame.findViewById(R.id.progress_transit);
     mProgressBicycle = progressFrame.findViewById(R.id.progress_bicycle);
-    mProgressRuler = progressFrame.findViewById(R.id.progress_ruler);
-    //    mProgressTaxi = (WheelProgressView) progressFrame.findViewById(R.id.progress_taxi);
 
     mRoutingBottomMenuController = RoutingBottomMenuController.newInstance(requireActivity(), mFrame, listener);
 
@@ -140,11 +134,9 @@ public class RoutingPlanController extends ToolbarController
   {
     setupRouterButton(R.id.vehicle, R.drawable.ic_car, this::onVehicleModeSelected);
     setupRouterButton(R.id.pedestrian, R.drawable.ic_pedestrian, this::onPedestrianModeSelected);
-    //    setupRouterButton(R.id.taxi, R.drawable.ic_taxi, this::onTaxiModeSelected);
     setupRouterButton(R.id.transit, app.organicmaps.sdk.R.drawable.ic_route_planning_metro_40px,
                       this::onTransitModeSelected);
     setupRouterButton(R.id.bicycle, R.drawable.ic_bike, this::onBicycleModeSelected);
-    setupRouterButton(R.id.ruler, app.organicmaps.sdk.R.drawable.ic_ruler_route, this::onRulerModeSelected);
   }
 
   private void onTransitModeSelected(@NonNull View v)
@@ -155,11 +147,6 @@ public class RoutingPlanController extends ToolbarController
   private void onBicycleModeSelected(@NonNull View v)
   {
     RoutingController.get().setRouterType(Router.Bicycle);
-  }
-
-  private void onRulerModeSelected(@NonNull View v)
-  {
-    RoutingController.get().setRouterType(Router.Ruler);
   }
 
   private void onPedestrianModeSelected(@NonNull View v)
@@ -217,22 +204,13 @@ public class RoutingPlanController extends ToolbarController
       return;
     }
 
-    if (isRulerType())
-    {
-      RoutingInfo routingInfo = RoutingController.get().getCachedRoutingInfo();
-      if (routingInfo != null)
-        mRoutingBottomMenuController.showRulerInfo(Framework.nativeGetRoutePoints(), routingInfo.distToTarget);
-      return;
-    }
-
-    final boolean showStartButton = !RoutingController.get().isRulerRouterType();
-    mRoutingBottomMenuController.setStartButton(showStartButton);
+    mRoutingBottomMenuController.setStartButton(true);
     mRoutingBottomMenuController.showAltitudeChartAndRoutingDetails();
   }
 
   public void updateBuildProgress(int progress, @NonNull Router router)
   {
-    UiUtils.invisible(mProgressVehicle, mProgressPedestrian, mProgressTransit, mProgressBicycle, mProgressRuler);
+    UiUtils.invisible(mProgressVehicle, mProgressPedestrian, mProgressTransit, mProgressBicycle);
     WheelProgressView progressView = switch (router)
     {
       case Vehicle ->
@@ -254,11 +232,6 @@ public class RoutingPlanController extends ToolbarController
       {
         mRouterTypes.check(R.id.bicycle);
         yield mProgressBicycle;
-      }
-      case Ruler ->
-      {
-        mRouterTypes.check(R.id.ruler);
-        yield mProgressRuler;
       }
       default -> throw new IllegalArgumentException("unknown router: " + router);
     };
@@ -294,11 +267,6 @@ public class RoutingPlanController extends ToolbarController
   private boolean isTransitType()
   {
     return RoutingController.get().isTransitType();
-  }
-
-  private boolean isRulerType()
-  {
-    return RoutingController.get().isRulerRouterType();
   }
 
   void saveRoutingPanelState(@NonNull Bundle outState)
@@ -356,7 +324,7 @@ public class RoutingPlanController extends ToolbarController
   {
     mRoutingOptionsBanner.addOnLayoutChangeListener(mRoutingOptionsLayoutListener);
     UiUtils.show(mRoutingOptionsBanner);
-    boolean hasAnyOptions = !isRulerType() && RoutingOptions.hasAnyOptions(RoutingController.get().getLastRouterType());
+    boolean hasAnyOptions = RoutingOptions.hasAnyOptions(RoutingController.get().getLastRouterType());
     if (hasAnyOptions)
     {
       LinearLayout container = mRoutingOptionsBanner.findViewById(R.id.routing_options_buttons_container);

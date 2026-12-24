@@ -77,15 +77,6 @@
               android:contentDescription="@string/bicycle"
               tools:button="@drawable/ic_bike"
               tools:buttonTint="?iconTintLight" />
-
-          <app.organicmaps.widget.RoutingToolbarButton
-              android:id="@+id/ruler"
-              android:layout_width="@dimen/routing_toolbar_button"
-              android:layout_height="@dimen/routing_toolbar_button"
-              android:layout_marginEnd="12dp"
-              android:contentDescription="@string/ruler"
-              tools:button="@drawable/ic_ruler_route"
-              tools:buttonTint="?iconTintLight" />
         </RadioGroup>
 
         <LinearLayout
@@ -121,13 +112,6 @@
 
           <app.organicmaps.widget.WheelProgressView
             android:id="@+id/progress_bicycle"
-            style="@style/MwmWidget.ProgressWheel.RoutingPlan"
-            android:layout_marginTop="@dimen/routing_selector_wheel_margin"
-            android:layout_marginBottom="@dimen/routing_selector_wheel_margin"
-            android:layout_marginEnd="12dp"/>
-
-          <app.organicmaps.widget.WheelProgressView
-            android:id="@+id/progress_ruler"
             style="@style/MwmWidget.ProgressWheel.RoutingPlan"
             android:layout_marginTop="@dimen/routing_selector_wheel_margin"
             android:layout_marginBottom="@dimen/routing_selector_wheel_margin"

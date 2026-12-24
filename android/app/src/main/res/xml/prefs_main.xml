@@ -11,6 +11,13 @@
     tools:summary="LongLongUsernameHere" />
 
   <PreferenceScreen
+    android:key="pref_screen_osm_trace"
+    android:title="@string/osm_trace_settings"
+    app:fragment="app.organicmaps.trace.TraceSettingsFragment"
+    app:icon="@drawable/ic_track_recording_on"
+    android:summary="@string/osm_trace_settings_summary" />
+
+  <PreferenceScreen
       android:key="pref_screen_nav"
       android:title="@string/prefs_group_route"
       app:fragment="app.organicmaps.settings.NavigationSettingsFragment"

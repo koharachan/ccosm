@@ -1010,4 +1010,54 @@
     <string name="send_report">傳送臭蟲報告</string>
     <string name="crash_explainer"><![CDATA[CoMaps 發生錯誤，請考慮傳送臭蟲報告給開發者，幫助我們解決問題。所有的臭蟲報告都會有目前位置與最近搜尋歷史，會依據 <a href="https://www.comaps.app/privacy/">隱私政策</a>處理您的傳送的 log 檔案。]]></string>
     <string name="crash_enable_logging">您也可以啟用記錄功能，當下次當機時能夠提供更多資訊。Logs 會保存在您的裝置上，直到您要傳送為止。您可以在 CoMaps 設定關閉記錄功能。</string>
+
+    <!-- Route alternatives and preferences -->
+    <string name="route_preference">路線偏好</string>
+    <string name="route_preference_value">路線偏好：%1$s</string>
+    <string name="route_preference_recommended">智慧推薦</string>
+    <string name="route_preference_motorways">高速優先</string>
+    <string name="route_preference_no_motorways">不走高速</string>
+    <string name="route_preference_no_tolls">少收費</string>
+    <string name="route_preference_big_roads">走大路</string>
+    <string name="route_preference_small_roads">走小路</string>
+    <string name="route_preference_fastest">時間優先</string>
+    <string name="route_preference_shortest">里程優先</string>
+    <string name="route_preference_no_steps">不走階梯</string>
+    <string name="route_label_recommended">推薦方案</string>
+    <string name="route_label_fastest">時間短</string>
+    <string name="route_label_shortest">距離短</string>
+    <string name="route_label_no_tolls">不收費</string>
+    <string name="route_label_no_motorways">不走高速</string>
+    <string name="route_label_big_roads">大路方案</string>
+    <string name="route_label_small_roads">小路方案</string>
+    <string name="route_label_alternative">方案%1$d</string>
+    <string name="route_traffic_lights">紅綠燈：%1$d</string>
+    <string name="route_ascent">爬升：%1$s</string>
+    <string name="arrival_today">%1$s到達</string>
+    <string name="arrival_tomorrow">明天%1$s到達</string>
+    <string name="arrival_in_days">%1$d天後%2$s到達</string>
+
+    <!-- Upload of navigation traces to OpenStreetMap -->
+    <string name="osm_trace_settings">導航軌跡</string>
+    <string name="osm_trace_settings_summary">上傳到 OpenStreetMap，預設關閉</string>
+    <string name="osm_trace_upload">導航結束後自動上傳軌跡</string>
+    <string name="osm_trace_upload_login">登入 OpenStreetMap 後才能開啟</string>
+    <string name="osm_trace_upload_account">帳號：%1$s</string>
+    <string name="osm_trace_visibility">軌跡可見性</string>
+    <string name="osm_trace_visibility_private">私有：匿名點，不含時間和順序</string>
+    <string name="osm_trace_visibility_trackable">可追蹤：匿名點，含時間</string>
+    <string name="osm_trace_visibility_public">公開：顯示你的使用者名稱，點不含時間</string>
+    <string name="osm_trace_visibility_identifiable">可識別：顯示你的使用者名稱，點含時間</string>
+    <string name="osm_trace_retry">立即上傳</string>
+    <string name="osm_trace_retry_started">已開始上傳</string>
+    <string name="osm_trace_retry_disabled">請先開啟自動上傳</string>
+    <string name="osm_trace_pending">儲存在本機、尚未上傳：%1$d</string>
+    <string name="osm_trace_title">%1$s導航軌跡：%2$s → %3$s，%4$s</string>
+    <string name="osm_trace_description">出行方式：%1$s；起點：%2$s；終點：%3$s；距離：%4$s；時長：%5$s；開始：%6$s；結束：%7$s</string>
+    <string name="osm_trace_duration">%1$d小時%2$d分鐘</string>
+    <string name="osm_trace_mode_driving">開車</string>
+    <string name="osm_trace_mode_cycling">騎行</string>
+    <string name="osm_trace_mode_walking">步行</string>
+    <string name="osm_trace_mode_transit">大眾運輸</string>
+    <string name="osm_trace_unnamed_place">未命名地點</string>
 </resources>

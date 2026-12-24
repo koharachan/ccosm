@@ -109,14 +109,6 @@
           app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/donate"
-        style="@style/MwmWidget.M3.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_base"
-        android:padding="@dimen/margin_quarter"
-        android:text="@string/donate" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/report"
@@ -147,12 +139,6 @@
         android:textAlignment="viewStart"
         app:drawableStartCompat="@drawable/ic_news" />
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/rate"
-        style="@style/MwmWidget.TextView.Item"
-        android:text="@string/rate_the_app"
-        android:textAlignment="viewStart"
-        app:drawableStartCompat="@drawable/ic_rate" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/web"

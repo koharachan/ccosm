@@ -59,6 +59,30 @@ bool IsTransit(std::optional<HighwayType> type)
   return type && (type == HighwayType::RouteFerry || type == HighwayType::RouteShuttleTrain);
 }
 
+// Makes already used roads expensive enough to find a detour, but not to prefer an unreasonable one.
+double constexpr kPenalizedRoadFactor = 1.5;
+
+uint64_t MakeRoadKey(NumMwmId mwmId, uint32_t featureId)
+{
+  return (static_cast<uint64_t>(mwmId) << 32) | featureId;
+}
+
+// Strategy factors must be >= 1 to keep the A* heuristic admissible.
+double GetMotorwaysFactor(std::optional<HighwayType> type)
+{
+  if (!type)
+    return 2.0;
+
+  switch (*type)
+  {
+  case HighwayType::HighwayMotorway:
+  case HighwayType::HighwayMotorwayLink: return 1.0;
+  case HighwayType::HighwayTrunk:
+  case HighwayType::HighwayTrunkLink: return 1.3;
+  default: return 2.0;
+  }
+}
+
 template <class CalcSpeed>
 double CalcClimbSegment(EdgeEstimator::Purpose purpose, Segment const & segment, RoadGeometry const & road,
                         CalcSpeed && calcSpeed)
@@ -85,6 +109,95 @@ double CalcClimbSegment(EdgeEstimator::Purpose purpose, Segment const & segment,
   return distance / speedMpS;
 }
 }  // namespace
+
+double GetBigRoadsFactor(std::optional<HighwayType> type)
+{
+  if (!type)
+    return 2.0;
+
+  switch (*type)
+  {
+  case HighwayType::HighwayMotorway:
+  case HighwayType::HighwayMotorwayLink:
+  case HighwayType::HighwayTrunk:
+  case HighwayType::HighwayTrunkLink:
+  case HighwayType::HighwayPrimary:
+  case HighwayType::HighwayPrimaryLink:
+  case HighwayType::HighwayCycleway: return 1.0;
+  case HighwayType::HighwaySecondary:
+  case HighwayType::HighwaySecondaryLink: return 1.15;
+  case HighwayType::HighwayTertiary:
+  case HighwayType::HighwayTertiaryLink: return 1.5;
+  default: return 2.0;
+  }
+}
+
+double GetSmallRoadsFactor(std::optional<HighwayType> type)
+{
+  if (!type)
+    return 1.0;
+
+  switch (*type)
+  {
+  case HighwayType::HighwayMotorway:
+  case HighwayType::HighwayMotorwayLink:
+  case HighwayType::HighwayTrunk:
+  case HighwayType::HighwayTrunkLink:
+  case HighwayType::HighwayPrimary:
+  case HighwayType::HighwayPrimaryLink: return 1.3;
+  case HighwayType::HighwaySecondary:
+  case HighwayType::HighwaySecondaryLink: return 1.15;
+  case HighwayType::HighwayTrack: return 1.5;
+  case HighwayType::HighwaySteps: return 3.0;
+  default: return 1.0;
+  }
+}
+
+double GetNarrowRoadTimeFactor(VehicleType vehicle, std::optional<HighwayType> type, bool isUnpaved)
+{
+  if (!type)
+    return 1.0;
+
+  switch (vehicle)
+  {
+  case VehicleType::Car:
+    // The car model already has enough slowdown for unpaved surfaces.
+    switch (*type)
+    {
+    case HighwayType::HighwayResidential: return 1.1;
+    case HighwayType::HighwayLivingStreet:
+    case HighwayType::HighwayService:
+    case HighwayType::HighwayRoad:
+    case HighwayType::HighwayTrack: return 1.2;
+    default: return 1.0;
+    }
+  case VehicleType::Bicycle:
+  {
+    double const surface = isUnpaved ? 1.15 : 1.0;
+    switch (*type)
+    {
+    case HighwayType::HighwayResidential: return 1.1 * surface;
+    case HighwayType::HighwayLivingStreet:
+    case HighwayType::HighwayService: return 1.25 * surface;
+    case HighwayType::HighwayPath:
+    case HighwayType::HighwayTrack: return 1.15 * surface;
+    default: return surface;
+    }
+  }
+  case VehicleType::Pedestrian:
+  {
+    double const surface = isUnpaved ? 1.1 : 1.0;
+    switch (*type)
+    {
+    case HighwayType::HighwaySteps: return 1.25 * surface;
+    case HighwayType::HighwayPath:
+    case HighwayType::HighwayTrack: return 1.1 * surface;
+    default: return surface;
+    }
+  }
+  default: return 1.0;
+  }
+}
 
 double GetPedestrianClimbPenalty(EdgeEstimator::Purpose purpose, double tangent, geometry::Altitude altitudeM)
 {
@@ -599,6 +712,36 @@ double EdgeEstimator::CalcOffroad(ms::LatLon const & from, ms::LatLon const & to
   return TimeBetweenSec(from, to, KmphToMps(offroadSpeedKMpH));
 }
 
+void EdgeEstimator::PenalizeRoad(NumMwmId mwmId, uint32_t featureId)
+{
+  m_penalizedRoads.insert(MakeRoadKey(mwmId, featureId));
+}
+
+double EdgeEstimator::ApplyStrategy(double weight, Segment const & segment, RoadGeometry const & road,
+                                    Purpose purpose) const
+{
+  weight *= GetNarrowRoadTimeFactor(m_vehicleType, road.GetHighwayType(),
+                                    road.GetRoutingOptions().Has(RoutingOptions::Option::Dirty));
+  if (purpose != Purpose::Weight)
+    return weight;
+
+  double const minWeight = road.GetDistance(segment.GetSegmentIdx()) / GetMaxWeightSpeedMpS();
+  switch (m_strategy)
+  {
+  case Strategy::Normal: break;
+  case Strategy::Shortest: weight = minWeight; break;
+  case Strategy::Fastest: weight = std::max(weight, minWeight); break;
+  case Strategy::Motorways: weight *= GetMotorwaysFactor(road.GetHighwayType()); break;
+  case Strategy::BigRoads: weight *= GetBigRoadsFactor(road.GetHighwayType()); break;
+  case Strategy::SmallRoads: weight = minWeight * GetSmallRoadsFactor(road.GetHighwayType()); break;
+  }
+
+  if (!m_penalizedRoads.empty() && m_penalizedRoads.contains(MakeRoadKey(segment.GetMwmId(), segment.GetFeatureId())))
+    weight *= kPenalizedRoadFactor;
+
+  return weight;
+}
+
 // PedestrianEstimator -----------------------------------------------------------------------------
 class PedestrianEstimator final : public EdgeEstimator
 {
@@ -629,9 +772,10 @@ public:
   double CalcSegmentWeight(Segment const & segment, RoadGeometry const & road, Purpose purpose,
                            std::optional<double> const & /* weightToSegment */) const override
   {
-    return CalcClimbSegment(purpose, segment, road,
-                            [purpose](double speedMpS, double tangent, geometry::Altitude altitude)
+    double const weight = CalcClimbSegment(GetSpeedPurpose(purpose), segment, road,
+                                           [purpose](double speedMpS, double tangent, geometry::Altitude altitude)
     { return speedMpS / GetPedestrianClimbPenalty(purpose, tangent, altitude); });
+    return ApplyStrategy(weight, segment, road, purpose);
   }
 };
 
@@ -662,8 +806,8 @@ public:
   double CalcSegmentWeight(Segment const & segment, RoadGeometry const & road, Purpose purpose,
                            std::optional<double> const & /* weightToSegment */) const override
   {
-    return CalcClimbSegment(purpose, segment, road,
-                            [purpose, this](double speedMpS, double tangent, geometry::Altitude altitude)
+    double const weight = CalcClimbSegment(GetSpeedPurpose(purpose), segment, road,
+                                           [purpose, this](double speedMpS, double tangent, geometry::Altitude altitude)
     {
       auto const factor = GetBicycleClimbPenalty(purpose, tangent, altitude);
       ASSERT_GREATER(factor, 0.0, ());
@@ -692,6 +836,7 @@ public:
 
       return std::min(speedMpS, GetMaxWeightSpeedMpS());
     });
+    return ApplyStrategy(weight, segment, road, purpose);
   }
 };
 
@@ -795,7 +940,7 @@ double CarEstimator::GetTurnPenalty(Purpose purpose, double angle, RoadGeometry 
 double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry const & road, Purpose purpose,
                                        std::optional<double> const & weightToSegment) const
 {
-  double result = road.GetDistance(segment.GetSegmentIdx()) / GetSpeedMpS(purpose, segment, road);
+  double result = road.GetDistance(segment.GetSegmentIdx()) / GetSpeedMpS(GetSpeedPurpose(purpose), segment, road);
 
   if (m_trafficStash)
   {
@@ -813,7 +958,7 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
     }
   }
 
-  return result;
+  return ApplyStrategy(result, segment, road, purpose);
 }
 
 // EdgeEstimator -----------------------------------------------------------------------------------

@@ -54,6 +54,7 @@ class RouteSimulationProvider extends BaseLocationProvider
     }
 
     final Location location = new Location(LocationUtils.FUSED_PROVIDER);
+    LocationUtils.markSimulated(location);
     location.setLatitude(mPoints[mCurrentPoint].mLat);
     location.setLongitude(mPoints[mCurrentPoint].mLon);
     location.setAccuracy(1.0f);

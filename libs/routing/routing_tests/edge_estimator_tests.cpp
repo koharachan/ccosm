@@ -62,4 +62,32 @@ UNIT_TEST(ClimbPenalty_HighAboveSeaLevel)
     TEST_GREATER_OR_EQUAL(penalty2500Bicyclce, 6.0, ());
   }
 }
+
+UNIT_TEST(NarrowRoads_TakeMoreTime)
+{
+  using enum HighwayType;
+  for (auto const vehicle : {VehicleType::Car, VehicleType::Bicycle, VehicleType::Pedestrian})
+  {
+    TEST_EQUAL(GetNarrowRoadTimeFactor(vehicle, HighwayPrimary, false), 1.0, (vehicle));
+    TEST_EQUAL(GetNarrowRoadTimeFactor(vehicle, HighwaySecondary, false), 1.0, (vehicle));
+    TEST_EQUAL(GetNarrowRoadTimeFactor(vehicle, {}, false), 1.0, (vehicle));
+    TEST_GREATER(GetNarrowRoadTimeFactor(vehicle, HighwayTrack, false), 1.0, (vehicle));
+  }
+
+  TEST_GREATER(GetNarrowRoadTimeFactor(VehicleType::Car, HighwayService, false), 1.0, ());
+  TEST_GREATER(GetNarrowRoadTimeFactor(VehicleType::Bicycle, HighwayLivingStreet, false), 1.0, ());
+  TEST_GREATER(GetNarrowRoadTimeFactor(VehicleType::Pedestrian, HighwaySteps, false), 1.0, ());
+  TEST_GREATER(GetNarrowRoadTimeFactor(VehicleType::Bicycle, HighwayPath, true),
+               GetNarrowRoadTimeFactor(VehicleType::Bicycle, HighwayPath, false), ());
+}
+
+UNIT_TEST(BigAndSmallRoads_AreOpposite)
+{
+  using enum HighwayType;
+  TEST_LESS(GetBigRoadsFactor(HighwayPrimary), GetBigRoadsFactor(HighwayResidential), ());
+  TEST_LESS(GetBigRoadsFactor(HighwaySecondary), GetBigRoadsFactor(HighwayService), ());
+  TEST_GREATER(GetSmallRoadsFactor(HighwayPrimary), GetSmallRoadsFactor(HighwayResidential), ());
+  TEST_GREATER(GetSmallRoadsFactor(HighwaySecondary), GetSmallRoadsFactor(HighwayService), ());
+  TEST_GREATER(GetSmallRoadsFactor(HighwaySteps), GetSmallRoadsFactor(HighwayFootway), ());
+}
 }  // namespace

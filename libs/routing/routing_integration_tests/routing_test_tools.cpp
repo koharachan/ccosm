@@ -140,25 +140,25 @@ TRouteResult CalculateRoute(IRouterComponents const & routerComponents, m2::Poin
                             m2::PointD const & startDirection, m2::PointD const & finalPoint)
 {
   RouterDelegate delegate;
-  shared_ptr<Route> route = make_shared<Route>("mapsme", 0 /* route id */);
+  RoutesResult routes;
   RouterResultCode result = routerComponents.GetRouter().CalculateRoute(
-      Checkpoints(startPoint, finalPoint), startDirection, false /* adjust */, delegate, *route);
-  ASSERT(route, ());
+      Checkpoints(startPoint, finalPoint), startDirection, false /* adjust */, delegate, routes);
   routerComponents.GetRouter().SetGuides({});
-  return TRouteResult(route, result);
+  auto route = routes.IsValid() ? make_shared<Route>(routes.GetActive()) : make_shared<Route>("mapsme");
+  return TRouteResult(std::move(route), result);
 }
 
 TRouteResult CalculateRoute(IRouterComponents const & routerComponents, Checkpoints const & checkpoints,
                             GuidesTracks && guides)
 {
   RouterDelegate delegate;
-  shared_ptr<Route> route = make_shared<Route>("mapsme", 0 /* route id */);
+  RoutesResult routes;
   routerComponents.GetRouter().SetGuides(std::move(guides));
   RouterResultCode result = routerComponents.GetRouter().CalculateRoute(
-      checkpoints, m2::PointD::Zero() /* startDirection */, false /* adjust */, delegate, *route);
-  ASSERT(route, ());
+      checkpoints, m2::PointD::Zero() /* startDirection */, false /* adjust */, delegate, routes);
   routerComponents.GetRouter().SetGuides({});
-  return TRouteResult(route, result);
+  auto route = routes.IsValid() ? make_shared<Route>(routes.GetActive()) : make_shared<Route>("mapsme");
+  return TRouteResult(std::move(route), result);
 }
 
 void TestTurnCount(routing::Route const & route, uint32_t expectedTurnCount)

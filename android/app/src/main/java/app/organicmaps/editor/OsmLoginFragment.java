@@ -1,7 +1,6 @@
 package app.organicmaps.editor;
 
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +15,8 @@ import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.util.Constants;
 import app.organicmaps.sdk.util.concurrency.ThreadPool;
 import app.organicmaps.sdk.util.concurrency.UiThread;
+import app.organicmaps.trace.TraceSettings;
+import app.organicmaps.trace.TraceUploadWork;
 import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.ScrollableContentInsetsListener;
 import com.google.android.material.button.MaterialButton;
@@ -61,7 +62,10 @@ public class OsmLoginFragment extends BaseMwmToolbarFragment
 
   private void loginWithBrowser()
   {
-    Utils.openUri(requireContext(), Uri.parse(OsmOAuth.nativeGetOAuth2Url()), R.string.browser_not_available);
+    final Bundle args = getArguments();
+    final boolean withTraceUpload = args != null && args.getBoolean(OsmLoginActivity.EXTRA_WITH_TRACE_UPLOAD, false);
+    Utils.openUri(requireContext(), TraceSettings.getLoginUri(requireContext(), withTraceUpload),
+                  R.string.browser_not_available);
   }
 
   private void processAuth(String oauthToken, String username)
@@ -88,6 +92,8 @@ public class OsmLoginFragment extends BaseMwmToolbarFragment
   private void onAuthSuccess(String oauthToken, String username)
   {
     OsmOAuth.setAuthorization(oauthToken, username);
+    TraceSettings.onLoggedIn(requireContext());
+    TraceUploadWork.enqueue(requireContext(), true /* now */);
     final Bundle extras = requireActivity().getIntent().getExtras();
     if (extras != null && extras.getBoolean("redirectToProfile", false))
       startActivity(new Intent(requireContext(), ProfileActivity.class));

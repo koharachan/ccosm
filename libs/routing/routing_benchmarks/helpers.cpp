@@ -150,11 +150,14 @@ void TestRouter(routing::IRouter & router, m2::PointD const & startPos, m2::Poin
   routing::RouterDelegate delegate;
   LOG(LINFO, ("Calculating routing ...", router.GetName()));
   base::Timer timer;
+  routing::RoutesResult routes;
   auto const resultCode =
       router.CalculateRoute(routing::Checkpoints(startPos, finalPos), m2::PointD::Zero() /* startDirection */,
-                            false /* adjust */, delegate, route);
+                            false /* adjust */, delegate, routes);
   double const elapsedSec = timer.ElapsedSeconds();
   TEST_EQUAL(routing::RouterResultCode::NoError, resultCode, ());
+  TEST(routes.IsValid(), ());
+  route = routing::Route(routes.GetActive());
   TEST(route.IsValid(), ());
   m2::PolylineD const & poly = route.GetPoly();
   TEST_GREATER(poly.GetSize(), 0, ());

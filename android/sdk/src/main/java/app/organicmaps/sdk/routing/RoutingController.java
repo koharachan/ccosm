@@ -310,6 +310,9 @@ public class RoutingController
   public void initialize(@NonNull LocationHelper locationHelper)
   {
     mLastRouterType = Router.getLastUsed();
+    // The ruler has no tab in the route planning.
+    if (mLastRouterType == Router.Ruler)
+      Router.set(mLastRouterType = Router.Vehicle);
     mInvalidRoutePointsTransactionId = Framework.nativeInvalidRoutePointsTransactionId();
     mRemovingIntermediatePointsTransactionId = mInvalidRoutePointsTransactionId;
 

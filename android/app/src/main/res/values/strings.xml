@@ -1084,4 +1084,54 @@
     <string name="send_report">Send bug report</string>
     <string name="crash_explainer"><![CDATA[An error occurred in CoMaps. Please consider sending a bug report to our developers to help resolve the issue. All bug reports contain your current location and recent search history. Your emailed log file will be handled according to our <a href="https://www.comaps.app/privacy/">privacy policy</a>.]]></string>
     <string name="crash_enable_logging">You can also enable logging so that more information is available next time a crash occurs. Logs will remain on your device until you choose to send them. Logging can be turned back off in CoMaps Settings.</string>
+
+    <!-- Route alternatives and preferences -->
+    <string name="route_preference">Route preference</string>
+    <string name="route_preference_value">Route preference: %1$s</string>
+    <string name="route_preference_recommended">Recommended</string>
+    <string name="route_preference_motorways">Prefer freeways</string>
+    <string name="route_preference_no_motorways">Avoid freeways</string>
+    <string name="route_preference_no_tolls">Fewer tolls</string>
+    <string name="route_preference_big_roads">Main roads</string>
+    <string name="route_preference_small_roads">Small roads</string>
+    <string name="route_preference_fastest">Fastest</string>
+    <string name="route_preference_shortest">Shortest</string>
+    <string name="route_preference_no_steps">Avoid stairs</string>
+    <string name="route_label_recommended">Recommended</string>
+    <string name="route_label_fastest">Less time</string>
+    <string name="route_label_shortest">Shorter</string>
+    <string name="route_label_no_tolls">No tolls</string>
+    <string name="route_label_no_motorways">No freeways</string>
+    <string name="route_label_big_roads">Main roads</string>
+    <string name="route_label_small_roads">Small roads</string>
+    <string name="route_label_alternative">Option %1$d</string>
+    <string name="route_traffic_lights">Traffic lights: %1$d</string>
+    <string name="route_ascent">Ascent: %1$s</string>
+    <string name="arrival_today">Arrive at %1$s</string>
+    <string name="arrival_tomorrow">Arrive tomorrow at %1$s</string>
+    <string name="arrival_in_days">Arrive in %1$d days at %2$s</string>
+
+    <!-- Upload of navigation traces to OpenStreetMap -->
+    <string name="osm_trace_settings">Navigation traces</string>
+    <string name="osm_trace_settings_summary">Upload to OpenStreetMap, off by default</string>
+    <string name="osm_trace_upload">Upload traces after navigation</string>
+    <string name="osm_trace_upload_login">Log in to OpenStreetMap to turn it on</string>
+    <string name="osm_trace_upload_account">Account: %1$s</string>
+    <string name="osm_trace_visibility">Trace visibility</string>
+    <string name="osm_trace_visibility_private">Private: anonymous points, no time or order</string>
+    <string name="osm_trace_visibility_trackable">Trackable: anonymous points with time</string>
+    <string name="osm_trace_visibility_public">Public: listed under your name, points without time</string>
+    <string name="osm_trace_visibility_identifiable">Identifiable: listed under your name, points with time</string>
+    <string name="osm_trace_retry">Upload now</string>
+    <string name="osm_trace_retry_started">Upload started</string>
+    <string name="osm_trace_retry_disabled">Turn on the upload first</string>
+    <string name="osm_trace_pending">Saved on this device, not uploaded: %1$d</string>
+    <string name="osm_trace_title">%1$s navigation trace: %2$s → %3$s, %4$s</string>
+    <string name="osm_trace_description">Mode: %1$s; From: %2$s; To: %3$s; Distance: %4$s; Duration: %5$s; Start: %6$s; End: %7$s</string>
+    <string name="osm_trace_duration">%1$d h %2$d min</string>
+    <string name="osm_trace_mode_driving">Driving</string>
+    <string name="osm_trace_mode_cycling">Cycling</string>
+    <string name="osm_trace_mode_walking">Walking</string>
+    <string name="osm_trace_mode_transit">Public transport</string>
+    <string name="osm_trace_unnamed_place">Unnamed place</string>
 </resources>

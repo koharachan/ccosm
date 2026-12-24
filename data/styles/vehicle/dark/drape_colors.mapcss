@@ -20,6 +20,8 @@ colors
   Selection-opacity: 0.64;
   Route-color: #0087FF;
   RouteOutline-color: #055FCD;
+  RouteAlternative-color: #4F7F9E;
+  RouteAlternativeOutline-color: #2F566F;
   RouteTrafficG0-color: #5E0F0D;
   RouteTrafficG1-color: #7F1311;
   RouteTrafficG2-color: #7F1311;

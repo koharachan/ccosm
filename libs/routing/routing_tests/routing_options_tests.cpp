@@ -2,6 +2,8 @@
 
 #include "routing/routing_options.hpp"
 
+#include "base/scope_guard.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -74,5 +76,40 @@ UNIT_CLASS_TEST(RoutingOptionsTests, GetSetTest)
   RoutingOptions fromSettings = RoutingOptions::LoadOptionsFromSettings(VehicleType::Car);
 
   TEST_EQUAL(options.GetOptions(), fromSettings.GetOptions(), ());
+}
+
+UNIT_TEST(RoutePreference_SaveLoad)
+{
+  SCOPE_GUARD(restore, []
+  {
+    SaveRoutePreference(VehicleType::Car, RoutePreference::Recommended);
+    SaveRoutePreference(VehicleType::Bicycle, RoutePreference::Recommended);
+    SaveRoutePreference(VehicleType::Pedestrian, RoutePreference::Recommended);
+  });
+
+  SaveRoutePreference(VehicleType::Car, RoutePreference::AvoidTolls);
+  SaveRoutePreference(VehicleType::Bicycle, RoutePreference::Shortest);
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Car), RoutePreference::AvoidTolls, ());
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Bicycle), RoutePreference::Shortest, ());
+
+  // Unsupported by the vehicle.
+  SaveRoutePreference(VehicleType::Car, RoutePreference::AvoidSteps);
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Car), RoutePreference::AvoidTolls, ());
+
+  SaveRoutePreference(VehicleType::Pedestrian, RoutePreference::SmallRoads);
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Pedestrian), RoutePreference::SmallRoads, ());
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Bicycle), RoutePreference::Shortest, ());
+  TEST_EQUAL(LoadRoutePreference(VehicleType::Transit), RoutePreference::Recommended, ());
+}
+
+UNIT_TEST(RoutePreference_AddsAvoidOptions)
+{
+  RoutingOptions options(RoutingOptions::Option::Ferry, VehicleType::Car);
+  ApplyRoutePreference(RoutePreference::Fastest, options);
+  TEST_EQUAL(options.GetOptions(), RoutingOptions::Option::Ferry, ());
+
+  ApplyRoutePreference(RoutePreference::AvoidTolls, options);
+  TEST(options.Has(RoutingOptions::Option::Toll), ());
+  TEST(options.Has(RoutingOptions::Option::Ferry), ());
 }
 }  // namespace

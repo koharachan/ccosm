@@ -2,8 +2,6 @@
 <resources>
   <string-array name="app_tips">
     <item>@string/app_tip_00</item>
-    <item>@string/app_tip_01</item>
-    <item>@string/app_tip_02</item>
     <item>@string/app_tip_03</item>
     <item>@string/app_tip_04</item>
     <item>@string/app_tip_05</item>
@@ -101,4 +99,17 @@
     <item>4</item>
   </string-array>
 
+  <string-array name="osm_trace_visibility">
+    <item>@string/osm_trace_visibility_private</item>
+    <item>@string/osm_trace_visibility_trackable</item>
+    <item>@string/osm_trace_visibility_public</item>
+    <item>@string/osm_trace_visibility_identifiable</item>
+  </string-array>
+
+  <string-array name="osm_trace_visibility_values" translatable="false">
+    <item>private</item>
+    <item>trackable</item>
+    <item>public</item>
+    <item>identifiable</item>
+  </string-array>
 </resources>

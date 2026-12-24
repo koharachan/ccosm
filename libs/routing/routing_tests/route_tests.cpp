@@ -83,7 +83,7 @@ UNIT_TEST(FinshRouteOnSomeDistanceToTheFinishPointTest)
       route.SetRouteSegments(std::move(routeSegments));
 
       route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
-      route.SetSubroteAttrs(vector<Route::SubrouteAttrs>(
+      route.SetSubroutes(vector<Route::SubrouteAttrs>(
           {Route::SubrouteAttrs(geometry::PointWithAltitude(kTestGeometry.front(), geometry::kDefaultAltitudeMeters),
                                 geometry::PointWithAltitude(kTestGeometry.back(), geometry::kDefaultAltitudeMeters), 0,
                                 kTestSegments.size())}));

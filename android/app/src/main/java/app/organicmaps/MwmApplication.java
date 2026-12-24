@@ -34,6 +34,7 @@ import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ConnectionState;
 import app.organicmaps.sdk.util.log.Logger;
+import app.organicmaps.trace.TraceUploadWork;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
 import java.io.IOException;
@@ -254,6 +255,7 @@ public class MwmApplication extends Application implements Application.ActivityL
       throw new IllegalStateException("Can't call onBackground on crash handler");
 
     OsmUploadWork.startActionUploadOsmChanges(this);
+    TraceUploadWork.enqueue(this, false /* now */);
 
     if (!mDisplayManager.isDeviceDisplayUsed())
       Logger.i(LOCATION_TAG, "Android Auto is active, keeping location in the background");

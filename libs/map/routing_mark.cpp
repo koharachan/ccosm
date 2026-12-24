@@ -156,6 +156,15 @@ void RouteMarkPoint::SetMarkData(RouteMarkData && data)
     m_titleDecl.m_secondaryText.clear();
 }
 
+void RouteMarkPoint::SetArrivalText(std::string const & text)
+{
+  if (m_arrivalText == text)
+    return;
+
+  SetDirty();
+  m_arrivalText = text;
+}
+
 drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
 {
   if (m_followingMode)
@@ -163,6 +172,19 @@ drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
 
   auto titles = make_unique_dp<TitlesInfo>();
   titles->push_back(m_titleDecl);
+  if (!m_arrivalText.empty())
+  {
+    auto & title = titles->back();
+    if (title.m_primaryText.empty())
+    {
+      title.m_primaryText = m_arrivalText;
+    }
+    else
+    {
+      title.m_secondaryText = m_arrivalText;
+      title.m_secondaryOptional = false;
+    }
+  }
   return titles;
 }
 

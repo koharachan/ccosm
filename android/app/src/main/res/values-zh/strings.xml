@@ -999,4 +999,54 @@
     <string name="stars_3">3星</string>
     <string name="stars_4">4星</string>
     <string name="stars_5">5星</string>
+
+    <!-- Route alternatives and preferences -->
+    <string name="route_preference">路线偏好</string>
+    <string name="route_preference_value">路线偏好：%1$s</string>
+    <string name="route_preference_recommended">智能推荐</string>
+    <string name="route_preference_motorways">高速优先</string>
+    <string name="route_preference_no_motorways">不走高速</string>
+    <string name="route_preference_no_tolls">少收费</string>
+    <string name="route_preference_big_roads">走大路</string>
+    <string name="route_preference_small_roads">走小路</string>
+    <string name="route_preference_fastest">时间优先</string>
+    <string name="route_preference_shortest">里程优先</string>
+    <string name="route_preference_no_steps">不走阶梯</string>
+    <string name="route_label_recommended">推荐方案</string>
+    <string name="route_label_fastest">时间短</string>
+    <string name="route_label_shortest">距离短</string>
+    <string name="route_label_no_tolls">不收费</string>
+    <string name="route_label_no_motorways">不走高速</string>
+    <string name="route_label_big_roads">大路方案</string>
+    <string name="route_label_small_roads">小路方案</string>
+    <string name="route_label_alternative">方案%1$d</string>
+    <string name="route_traffic_lights">红绿灯：%1$d</string>
+    <string name="route_ascent">爬升：%1$s</string>
+    <string name="arrival_today">%1$s到达</string>
+    <string name="arrival_tomorrow">明天%1$s到达</string>
+    <string name="arrival_in_days">%1$d天后%2$s到达</string>
+
+    <!-- Upload of navigation traces to OpenStreetMap -->
+    <string name="osm_trace_settings">导航轨迹</string>
+    <string name="osm_trace_settings_summary">上传到 OpenStreetMap，默认关闭</string>
+    <string name="osm_trace_upload">导航结束后自动上传轨迹</string>
+    <string name="osm_trace_upload_login">登录 OpenStreetMap 后才能开启</string>
+    <string name="osm_trace_upload_account">账号：%1$s</string>
+    <string name="osm_trace_visibility">轨迹可见性</string>
+    <string name="osm_trace_visibility_private">私有：匿名点，不含时间和顺序</string>
+    <string name="osm_trace_visibility_trackable">可追踪：匿名点，含时间</string>
+    <string name="osm_trace_visibility_public">公开：显示你的用户名，点不含时间</string>
+    <string name="osm_trace_visibility_identifiable">可识别：显示你的用户名，点含时间</string>
+    <string name="osm_trace_retry">立即上传</string>
+    <string name="osm_trace_retry_started">已开始上传</string>
+    <string name="osm_trace_retry_disabled">请先打开自动上传</string>
+    <string name="osm_trace_pending">保存在本机、尚未上传：%1$d</string>
+    <string name="osm_trace_title">%1$s导航轨迹：%2$s → %3$s，%4$s</string>
+    <string name="osm_trace_description">出行方式：%1$s；起点：%2$s；终点：%3$s；距离：%4$s；时长：%5$s；开始：%6$s；结束：%7$s</string>
+    <string name="osm_trace_duration">%1$d小时%2$d分钟</string>
+    <string name="osm_trace_mode_driving">驾车</string>
+    <string name="osm_trace_mode_cycling">骑行</string>
+    <string name="osm_trace_mode_walking">步行</string>
+    <string name="osm_trace_mode_transit">公共交通</string>
+    <string name="osm_trace_unnamed_place">未命名地点</string>
 </resources>

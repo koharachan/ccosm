@@ -35,6 +35,8 @@ std::string const kRouteOutlineColor = "RouteOutline";
 std::string const kRoutePedestrian = "RoutePedestrian";
 std::string const kRouteBicycle = "RouteBicycle";
 std::string const kRouteRuler = "RouteRuler";
+std::string const kRouteAlternative = "RouteAlternative";
+std::string const kRouteAlternativeOutline = "RouteAlternativeOutline";
 std::string const kRoutePreview = "RoutePreview";
 std::string const kRouteMaskCar = "RouteMaskCar";
 std::string const kRouteFirstSegmentArrowsMaskCar = "RouteFirstSegmentArrowsMaskCar";
@@ -141,11 +143,35 @@ bool AreEqualArrowBorders(std::vector<ArrowBorders> const & borders1, std::vecto
   return true;
 }
 
+bool ShouldShowTurnArrows(Subroute const & subroute, double zoom)
+{
+  return zoom >= kArrowAppearingZoomLevel && !subroute.m_turns.empty();
+}
+
+bool ShouldShowArrows(Subroute const & subroute, double zoom)
+{
+  return subroute.m_showDirection || ShouldShowTurnArrows(subroute, zoom);
+}
+
+// Evenly distributes arrows on the screen.
+std::vector<double> CalculateDirectionArrows(double subrouteLength, double screenScale)
+{
+  double constexpr kStepInDp = 70.0;
+  size_t constexpr kMaxArrows = 300;
+
+  double const step = std::max(kStepInDp * VisualParams::Instance().GetVisualScale() * screenScale,
+                               subrouteLength / kMaxArrows);
+  std::vector<double> res;
+  for (double d = 0.5 * step; d < subrouteLength; d += step)
+    res.push_back(d);
+  return res;
+}
+
 std::vector<ArrowBorders> CalculateArrowBorders(m2::RectD screenRect, double screenScale, float currentHalfWidth,
                                                 SubrouteConstPtr const & subroute, double subrouteLength,
-                                                double distanceFromBegin)
+                                                double distanceFromBegin, bool showTurns)
 {
-  auto const & turns = subroute->m_turns;
+  auto const turns = showTurns ? subroute->m_turns : CalculateDirectionArrows(subrouteLength, screenScale);
   if (turns.empty())
     return {};
 
@@ -250,7 +276,7 @@ void RouteRenderer::PrepareRouteArrows(ScreenBase const & screen, PrepareRouteAr
     InterpolateByZoom(subrouteInfo.m_subroute, screen, halfWidth, zoom);
     subrouteInfo.m_baseHalfWidth = halfWidth;
 
-    if (zoom < kArrowAppearingZoomLevel)
+    if (!ShouldShowArrows(*subrouteInfo.m_subroute, zoom))
     {
       subrouteInfo.m_arrowsData.reset();
       subrouteInfo.m_arrowBorders.clear();
@@ -268,12 +294,13 @@ void RouteRenderer::PrepareRouteArrows(ScreenBase const & screen, PrepareRouteAr
     auto const screenScale = screen.GetScale();
     auto const subrouteLength = subrouteInfo.m_length;
     auto subroute = subrouteInfo.m_subroute;
+    bool const showTurns = ShouldShowTurnArrows(*subroute, zoom);
     dp::DrapeRoutine::RunSequential([subrouteId, screenRect, screenScale, halfWidth, subroute = std::move(subroute),
-                                     subrouteLength, dist, prepareCallback]()
+                                     subrouteLength, dist, showTurns, prepareCallback]()
     {
       ASSERT(prepareCallback != nullptr, ());
       prepareCallback(subrouteId,
-                      CalculateArrowBorders(screenRect, screenScale, halfWidth, subroute, subrouteLength, dist));
+                      CalculateArrowBorders(screenRect, screenScale, halfWidth, subroute, subrouteLength, dist, showTurns));
     });
   }
 }
@@ -293,7 +320,7 @@ void RouteRenderer::CacheRouteArrows(ScreenBase const & screen, dp::DrapeID subr
   float halfWidth = 0.0;
   InterpolateByZoom(subrouteInfo.m_subroute, screen, halfWidth, zoom);
 
-  if (arrowBorders.empty() || zoom < kArrowAppearingZoomLevel)
+  if (arrowBorders.empty() || !ShouldShowArrows(*subrouteInfo.m_subroute, zoom))
   {
     // Clear arrows.
     subrouteInfo.m_arrowsData.reset();
@@ -656,7 +683,11 @@ void RouteRenderer::AddSubrouteData(ref_ptr<dp::GraphicsContext> context, drape_
     m_subroutes.push_back(std::move(info));
 
     std::sort(m_subroutes.begin(), m_subroutes.end(), [](SubrouteInfo const & info1, SubrouteInfo const & info2)
-    { return info1.m_subroute->m_baseDistance > info2.m_subroute->m_baseDistance; });
+    {
+      if (info1.m_subroute->m_isAlternative != info2.m_subroute->m_isAlternative)
+        return info1.m_subroute->m_isAlternative;
+      return info1.m_subroute->m_baseDistance > info2.m_subroute->m_baseDistance;
+    });
   }
 }
 

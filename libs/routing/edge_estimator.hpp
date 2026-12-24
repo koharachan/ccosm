@@ -42,6 +42,25 @@ public:
   };
 
   /**
+   * @brief Selects what the `Purpose::Weight` cost optimizes. ETA does not depend on it.
+   */
+  enum class Strategy
+  {
+    /** @brief Full road model: speed, traffic, penalties, climb. */
+    Normal,
+    /** @brief Distance only. Graph-level penalties (U-turn, ferry) still apply. */
+    Shortest,
+    /** @brief Expected travel time only, without the comfort corrections of the weight speeds. */
+    Fastest,
+    /** @brief Full road model, everything except motorways and trunks costs more. */
+    Motorways,
+    /** @brief Full road model, the smaller the road class the more it costs. */
+    BigRoads,
+    /** @brief Distance through lanes, alleys and paths, main roads cost more. Stairs and tracks are a last resort. */
+    SmallRoads
+  };
+
+  /**
    * @brief Constructs a new `EdgeEstimator`.
    *
    * @param vehicleType The vehicle type.
@@ -53,6 +72,16 @@ public:
   EdgeEstimator(VehicleType vehicleType, double maxWeightSpeedKMpH, SpeedKMpH const & offroadSpeedKMpH,
                 DataSource * dataSourcePtr = nullptr, std::shared_ptr<NumMwmIds> numMwmIds = nullptr);
   virtual ~EdgeEstimator() = default;
+
+  void SetStrategy(Strategy strategy) { m_strategy = strategy; }
+  Strategy GetStrategy() const { return m_strategy; }
+
+  /**
+   * @brief Makes the given road more expensive for `Purpose::Weight`, so that the next calculation
+   * tends to find a route which differs from the ones already built.
+   */
+  void PenalizeRoad(NumMwmId mwmId, uint32_t featureId);
+  void ClearPenalizedRoads() { m_penalizedRoads.clear(); }
 
   /**
    * @brief Calculates the heuristic for two points.
@@ -202,6 +231,20 @@ public:
                                                std::shared_ptr<NumMwmIds> numMwmIds);
 
 protected:
+  /** @brief Speeds to use for `purpose`: `Strategy::Fastest` chooses routes by the ETA speeds. */
+  Purpose GetSpeedPurpose(Purpose purpose) const
+  {
+    return m_strategy == Strategy::Fastest ? Purpose::ETA : purpose;
+  }
+
+  /**
+   * @brief Applies the narrow road slowdown to an already calculated segment weight or ETA, and the current
+   * strategy and road penalties to the weight.
+   *
+   * The result is never less than the heuristic for the segment, which keeps A* correct.
+   */
+  double ApplyStrategy(double weight, Segment const & segment, RoadGeometry const & road, Purpose purpose) const;
+
   VehicleType const m_vehicleType;
   double m_defaultPenalty = 0.0;
   ankerl::unordered_dense::map<int, double> m_turnPenaltyMap;
@@ -209,6 +252,8 @@ protected:
 private:
   double const m_maxWeightSpeedMpS;
   SpeedKMpH const m_offroadSpeedKMpH;
+  Strategy m_strategy = Strategy::Normal;
+  ankerl::unordered_dense::set<uint64_t> m_penalizedRoads;
 
   // DataSource * m_dataSourcePtr;
   // std::shared_ptr<NumMwmIds> m_numMwmIds;
@@ -246,6 +291,14 @@ private:
  * @param altitudeM The altitude in meters.
  * @return The climb penalty, as a factor.
  */
+/// \returns how many times longer it takes to pass a road than its class speed says, because it's likely to be narrow,
+/// shared with others or unpaved. Maps have no road width, so it's derived from the road class. Always >= 1.
+double GetNarrowRoadTimeFactor(VehicleType vehicle, std::optional<HighwayType> type, bool isUnpaved);
+/// \returns >= 1, multiplier for the distance-based weight of EdgeEstimator::Strategy::SmallRoads.
+double GetSmallRoadsFactor(std::optional<HighwayType> type);
+/// \returns >= 1, multiplier for the weight of EdgeEstimator::Strategy::BigRoads.
+double GetBigRoadsFactor(std::optional<HighwayType> type);
+
 double GetPedestrianClimbPenalty(EdgeEstimator::Purpose purpose, double tangent, geometry::Altitude altitudeM);
 
 /**

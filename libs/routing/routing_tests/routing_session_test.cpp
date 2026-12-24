@@ -48,15 +48,16 @@ vector<double> const kTestTimes = {5.0, 10.0, 15.0};
 auto const kRouteBuildingMaxDuration = seconds(30);
 
 void FillSubroutesInfo(Route & route, vector<turns::TurnItem> const & turns = kTestTurnsReachOnly,
-                       vector<RouteSegment::RoadNameInfo> const & names = {});
+                       vector<RouteSegment::RoadNameInfo> const & names = {},
+                       vector<m2::PointD> const & points = kTestRoute);
 
 UNIT_TEST(FollowingInfoProvidesRoadShieldsForUnannotatedLink)
 {
-  auto route = make_shared<Route>("dummy", kTestRoute.begin(), kTestRoute.end(), 0 /* route id */);
+  Route route("dummy", kTestRoute.begin(), kTestRoute.end(), 0 /* route id */);
   vector<RouteSegment::RoadNameInfo> names(kTestSegments.size());
   names.back() = RouteSegment::RoadNameInfo("Storoveien", "150;Ring 3", "", "", "", true);
   names.back().m_highwayClass = ftypes::HighwayClass::Trunk;
-  FillSubroutesInfo(*route, kTestTurns, names);
+  FillSubroutesInfo(route, kTestTurns, names);
 
   RoutingSession session;
   session.AssignRouteForTesting(std::move(route), RouterResultCode::NoError);
@@ -68,6 +69,45 @@ UNIT_TEST(FollowingInfoProvidesRoadShieldsForUnannotatedLink)
   TEST_EQUAL(info.m_nextStreetShields.m_targetRoadShields.size(), 2, ());
   TEST_EQUAL(info.m_nextStreetShields.m_targetRoadShields[0].m_name, "150", ());
   TEST_EQUAL(info.m_nextStreetShields.m_targetRoadShields[1].m_name, "Ring 3", ());
+}
+
+UNIT_TEST(SwapActiveAlternative)
+{
+  auto const makeRoute = [](vector<double> const & times)
+  {
+    vector<RouteSegment> segments;
+    RouteSegmentsFrom(kTestSegments, kTestRoute, kTestTurnsReachOnly, {}, segments);
+    FillSegmentInfo(times, segments);
+    Route route("dummy", kTestRoute.begin(), kTestRoute.end());
+    route.SetRouteSegments(std::move(segments));
+    geometry::PointWithAltitude const start(kTestRoute.front(), geometry::kDefaultAltitudeMeters);
+    geometry::PointWithAltitude const finish(kTestRoute.back(), geometry::kDefaultAltitudeMeters);
+    route.SetSubroutes(vector<Route::SubrouteAttrs>{{start, finish, 0, kTestSegments.size()}});
+    return route;
+  };
+
+  auto result = make_shared<RoutesResult>("dummy", 7 /* routesId */);
+  result->MakeFrom("dummy", makeRoute(kTestTimes));
+  result->m_routes.push_back(makeRoute({50.0, 100.0, 1500.0}));
+
+  RoutingSession session;
+  session.AssignRoutesForTesting(result, RouterResultCode::NoError);
+
+  FollowingInfo before;
+  session.GetRouteFollowingInfo(before);
+
+  TEST(!session.SwapActiveAlternative(0), ("Already active"));
+  TEST(!session.SwapActiveAlternative(2), ("Out of range"));
+  TEST(session.SwapActiveAlternative(1), ());
+  TEST_EQUAL(result->m_activeIdx, 1, ());
+
+  FollowingInfo after;
+  session.GetRouteFollowingInfo(after);
+  TEST_GREATER(after.m_time, before.m_time, ());
+  TEST_NOT_EQUAL(after.m_routeId, before.m_routeId, ());
+  TEST(session.IsRouteId(7), ());
+
+  TEST(session.SwapActiveAlternative(0), ());
 }
 
 // Simple router. It returns route given to him on creation.
@@ -90,10 +130,11 @@ public:
   void SetGuides(GuidesTracks && /* guides */) override {}
 
   RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
-                                  bool /* adjust */, RouterDelegate const & /* delegate */, Route & route) override
+                                  bool /* adjust */, RouterDelegate const & /* delegate */,
+                                  RoutesResult & result) override
   {
     ++m_buildCount;
-    route = m_route;
+    result.MakeFrom(GetName(), Route(m_route));
     return m_code;
   }
 
@@ -119,11 +160,13 @@ public:
   void SetGuides(GuidesTracks && /* guides */) override {}
 
   RouterResultCode CalculateRoute(Checkpoints const & /* checkpoints */, m2::PointD const & /* startDirection */,
-                                  bool /* adjust */, RouterDelegate const & /* delegate */, Route & route) override
+                                  bool /* adjust */, RouterDelegate const & /* delegate */,
+                                  RoutesResult & result) override
   {
     TEST_LESS(m_returnCodesIdx, m_returnCodes.size(), ());
-    route = Route(GetName(), m_route.begin(), m_route.end(), 0 /* route id */);
-    FillSubroutesInfo(route);
+    Route route(GetName(), m_route.begin(), m_route.end(), 0 /* route id */);
+    FillSubroutesInfo(route, kTestTurnsReachOnly, {}, m_route);
+    result.MakeFrom(GetName(), std::move(route));
     return m_returnCodes[m_returnCodesIdx++];
   }
 
@@ -220,17 +263,18 @@ private:
 };
 
 void FillSubroutesInfo(Route & route, vector<turns::TurnItem> const & turns /* = kTestTurnsReachOnly */,
-                       vector<RouteSegment::RoadNameInfo> const & names /* = {} */)
+                       vector<RouteSegment::RoadNameInfo> const & names /* = {} */,
+                       vector<m2::PointD> const & points /* = kTestRoute */)
 {
   vector<geometry::PointWithAltitude> junctions;
-  for (auto const & point : kTestRoute)
+  for (auto const & point : points)
     junctions.emplace_back(point, geometry::kDefaultAltitudeMeters);
 
   vector<RouteSegment> segmentInfo;
-  RouteSegmentsFrom(kTestSegments, kTestRoute, turns, names, segmentInfo);
+  RouteSegmentsFrom(kTestSegments, points, turns, names, segmentInfo);
   FillSegmentInfo(kTestTimes, segmentInfo);
   route.SetRouteSegments(std::move(segmentInfo));
-  route.SetSubroteAttrs(vector<Route::SubrouteAttrs>(
+  route.SetSubroutes(vector<Route::SubrouteAttrs>(
       {Route::SubrouteAttrs(junctions.front(), junctions.back(), 0, kTestSegments.size())}));
 }
 
@@ -275,7 +319,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteBuilding)
 
     unique_ptr<DummyRouter> router = make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, counter);
     m_session->SetRouter(std::move(router), nullptr);
-    m_session->SetRoutingCallbacks([&timedSignal](Route const &, RouterResultCode)
+    m_session->SetRoutingCallbacks([&timedSignal](RoutesResult const &, RouterResultCode)
     {
       LOG(LINFO, ("Ready"));
       timedSignal.Signal();
@@ -306,7 +350,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingMovingA
     m_session->SetRouter(std::move(router), nullptr);
 
     // Go along the route.
-    m_session->SetRoutingCallbacks([&alongTimedSignal](Route const &, RouterResultCode) { alongTimedSignal.Signal(); },
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) { alongTimedSignal.Signal(); },
                                    nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                    nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()),
@@ -338,7 +382,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingMovingA
       }
 
       // Rebuild route and go in opposite direction. So initiate a route rebuilding flag.
-      m_session->SetRoutingCallbacks([&oppositeTimedSignal](Route const &, RouterResultCode)
+      m_session->SetRoutingCallbacks([&oppositeTimedSignal](RoutesResult const &, RouterResultCode)
       { oppositeTimedSignal.Signal(); }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                      nullptr /* removeRouteCallback */);
       {
@@ -384,7 +428,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingMovingT
     unique_ptr<DummyRouter> router = make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, counter);
     m_session->SetRouter(std::move(router), nullptr);
 
-    m_session->SetRoutingCallbacks([&alongTimedSignal](Route const &, RouterResultCode) { alongTimedSignal.Signal(); },
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) { alongTimedSignal.Signal(); },
                                    nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                    nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
@@ -431,7 +475,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRouteFlagPersist
     m_session->SetRouter(std::move(router), nullptr);
 
     // Go along the route.
-    m_session->SetRoutingCallbacks([&alongTimedSignal](Route const &, RouterResultCode) { alongTimedSignal.Signal(); },
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) { alongTimedSignal.Signal(); },
                                    nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                    nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
@@ -460,7 +504,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRouteFlagPersist
     TEST_EQUAL(counter, 1, ());
 
     // Rebuild route and go in opposite direction. So initiate a route rebuilding flag.
-    m_session->SetRoutingCallbacks([&oppositeTimedSignal](Route const &, RouterResultCode)
+    m_session->SetRoutingCallbacks([&oppositeTimedSignal](RoutesResult const &, RouterResultCode)
     { oppositeTimedSignal.Signal(); }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                    nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
@@ -487,7 +531,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRouteFlagPersist
     TEST_EQUAL(code, SessionState::RouteNeedsRebuild, ());
     TEST(m_session->IsFollowing(), ());
 
-    m_session->RebuildRoute(kTestRoute.front(), [&rebuildTimedSignal](Route const &, RouterResultCode)
+    m_session->RebuildRoute(kTestRoute.front(), [&rebuildTimedSignal](RoutesResult const &, RouterResultCode)
     { rebuildTimedSignal.Signal(); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
                             RouterDelegate::kNoTimeout, SessionState::RouteBuilding, false /* adjust */);
   });
@@ -521,19 +565,19 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowingTurnIdentityA
   {
     InitRoutingSession();
 
-    Route masterRoute("dummy", routePoints.begin(), routePoints.end(), 73 /* route id */);
+    Route masterRoute("dummy", routePoints.begin(), routePoints.end(), 0 /* route id */);
     vector<RouteSegment> routeSegments;
     RouteSegmentsFrom({}, routePoints, turns, {}, routeSegments);
     FillSegmentInfo({1.0, 2.0, 3.0, 4.0, 5.0}, routeSegments);
     masterRoute.SetRouteSegments(std::move(routeSegments));
-    masterRoute.SetSubroteAttrs(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
+    masterRoute.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
         geometry::PointWithAltitude(routePoints.front(), geometry::kDefaultAltitudeMeters),
         geometry::PointWithAltitude(routePoints.back(), geometry::kDefaultAltitudeMeters), 0,
         routePoints.size() - 1)});
 
     m_session->SetRouter(make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, buildCounter), nullptr);
     m_session->SetRoutingCallbacks(
-        [&routeBuiltSignal](Route const &, RouterResultCode) { routeBuiltSignal.Signal(); },
+        [&routeBuiltSignal](RoutesResult const &, RouterResultCode) { routeBuiltSignal.Signal(); },
         nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(routePoints.front(), routePoints.back()), RouterDelegate::kNoTimeout);
   });
@@ -561,10 +605,10 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowingTurnIdentityA
   });
   TEST(turnPassedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Turn was not passed."));
 
-  TEST_EQUAL(beforeTurn.m_routeId, 73, ());
+  TEST_NOT_EQUAL(beforeTurn.m_routeId, 0, ());
   TEST_EQUAL(beforeTurn.m_turnIndex, 3, ());
   TEST_EQUAL(beforeTurn.m_turn, turns::CarDirection::TurnLeft, ());
-  TEST_EQUAL(afterTurn.m_routeId, 73, ());
+  TEST_EQUAL(afterTurn.m_routeId, beforeTurn.m_routeId, ());
   TEST_EQUAL(afterTurn.m_turnIndex, 4, ());
   TEST_EQUAL(afterTurn.m_turn, turns::CarDirection::TurnRight, ());
 }
@@ -600,14 +644,14 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRoundaboutEntranceUses
     RouteSegmentsFrom({}, routePoints, turns, names, routeSegments);
     FillSegmentInfo({1.0, 2.0, 3.0, 4.0, 5.0, 6.0}, routeSegments);
     masterRoute.SetRouteSegments(std::move(routeSegments));
-    masterRoute.SetSubroteAttrs(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
+    masterRoute.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
         geometry::PointWithAltitude(routePoints.front(), geometry::kDefaultAltitudeMeters),
         geometry::PointWithAltitude(routePoints.back(), geometry::kDefaultAltitudeMeters), 0,
         routePoints.size() - 1)});
 
     m_session->SetRouter(make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, buildCounter), nullptr);
     m_session->SetRoutingCallbacks(
-        [&routeBuiltSignal](Route const &, RouterResultCode) { routeBuiltSignal.Signal(); },
+        [&routeBuiltSignal](RoutesResult const &, RouterResultCode) { routeBuiltSignal.Signal(); },
         nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(routePoints.front(), routePoints.back()), RouterDelegate::kNoTimeout);
   });
@@ -697,14 +741,14 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowingInfoReference
     RouteSegmentsFrom({}, routePoints, turns, names, routeSegments);
     FillSegmentInfo({1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0}, routeSegments);
     masterRoute.SetRouteSegments(std::move(routeSegments));
-    masterRoute.SetSubroteAttrs(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
+    masterRoute.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
         geometry::PointWithAltitude(routePoints.front(), geometry::kDefaultAltitudeMeters),
         geometry::PointWithAltitude(routePoints.back(), geometry::kDefaultAltitudeMeters), 0,
         routePoints.size() - 1)});
 
     m_session->SetRouter(make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, buildCounter), nullptr);
     m_session->SetRoutingCallbacks(
-        [&routeBuiltSignal](Route const &, RouterResultCode) { routeBuiltSignal.Signal(); },
+        [&routeBuiltSignal](RoutesResult const &, RouterResultCode) { routeBuiltSignal.Signal(); },
         nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(routePoints.front(), routePoints.back()), RouterDelegate::kNoTimeout);
   });
@@ -794,14 +838,14 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteStepsKeepRoundabo
     RouteSegmentsFrom({}, routePoints, turns, names, routeSegments);
     FillSegmentInfo({1.0, 2.0, 3.0, 4.0, 5.0, 6.0}, routeSegments);
     masterRoute.SetRouteSegments(std::move(routeSegments));
-    masterRoute.SetSubroteAttrs(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
+    masterRoute.SetSubroutes(vector<Route::SubrouteAttrs>{Route::SubrouteAttrs(
         geometry::PointWithAltitude(routePoints.front(), geometry::kDefaultAltitudeMeters),
         geometry::PointWithAltitude(routePoints.back(), geometry::kDefaultAltitudeMeters), 0,
         routePoints.size() - 1)});
 
     m_session->SetRouter(make_unique<DummyRouter>(masterRoute, RouterResultCode::NoError, buildCounter), nullptr);
     m_session->SetRoutingCallbacks(
-        [&routeBuiltSignal](Route const &, RouterResultCode) { routeBuiltSignal.Signal(); },
+        [&routeBuiltSignal](RoutesResult const &, RouterResultCode) { routeBuiltSignal.Signal(); },
         nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(routePoints.front(), routePoints.back()), RouterDelegate::kNoTimeout);
   });
@@ -843,7 +887,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRoutePercentTest
     // Get completion percent of unexisted route.
     TEST_EQUAL(m_session->GetCompletionPercent(), 0, (m_session->GetCompletionPercent()));
     // Go along the route.
-    m_session->SetRoutingCallbacks([&alongTimedSignal](Route const &, RouterResultCode) { alongTimedSignal.Signal(); },
+    m_session->SetRoutingCallbacks([&alongTimedSignal](RoutesResult const &, RouterResultCode) { alongTimedSignal.Signal(); },
                                    nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                    nullptr /* removeRouteCallback */);
     m_session->BuildRoute(Checkpoints(kTestRoute.front(), kTestRoute.back()), RouterDelegate::kNoTimeout);
@@ -887,7 +931,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestFollowRoutePercentTest
 
 UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)
 {
-  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.004}};
+  vector<m2::PointD> const kRoute = {{0.0, 0.001}, {0.0, 0.002}, {0.0, 0.003}, {0.0, 0.01}};
   // Creation RoutingSession.
   TimedSignal createTimedSignal;
   GetPlatform().RunTask(Platform::Thread::Gui, [this, &kRoute, &createTimedSignal]()
@@ -907,7 +951,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestRouteRebuildingError)
     TimedSignal buildTimedSignal;
     GetPlatform().RunTask(Platform::Thread::Gui, [this, &kRoute, &buildTimedSignal]()
     {
-      m_session->SetRoutingCallbacks([&buildTimedSignal](Route const &, RouterResultCode)
+      m_session->SetRoutingCallbacks([&buildTimedSignal](RoutesResult const &, RouterResultCode)
       { buildTimedSignal.Signal(); }, nullptr /* rebuildReadyCallback */, nullptr /* needMoreMapsCallback */,
                                      nullptr /* removeRouteCallback */);
 

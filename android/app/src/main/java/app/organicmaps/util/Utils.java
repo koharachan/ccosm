@@ -50,7 +50,9 @@ import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.sdk.util.log.LogsManager;
 import com.google.android.material.snackbar.Snackbar;
 import java.lang.ref.WeakReference;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -503,15 +505,19 @@ public class Utils
     return StringUtils.formatUsingUsLocale("%d:%02d", time.getHour(), time.getMinute());
   }
 
+  /** Arrival time with a day, e.g. "Arrive tomorrow at 03:09". */
   @NonNull
-  public static String getDonateUrl(@NonNull Context context)
+  public static String formatArrival(@NonNull Context context, int seconds)
   {
-    final String url = Config.getDonateUrl();
-    // Enable donations by default if not Google or Huawei. Replace comaps.app/donate/ with localized page.
-    if ((url.isEmpty() && !BuildConfig.FLAVOR.equals("google") && !BuildConfig.FLAVOR.equals("huawei"))
-        || url.endsWith("comaps.app/donate/"))
-      return context.getString(R.string.app_site_url) + "donate/";
-    return url;
+    final LocalDateTime now = LocalDateTime.now();
+    final LocalDateTime arrival = now.plusSeconds(seconds);
+    final String time = StringUtils.formatUsingUsLocale("%02d:%02d", arrival.getHour(), arrival.getMinute());
+    final long days = ChronoUnit.DAYS.between(now.toLocalDate(), arrival.toLocalDate());
+    if (days == 0)
+      return context.getString(R.string.arrival_today, time);
+    if (days == 1)
+      return context.getString(R.string.arrival_tomorrow, time);
+    return context.getString(R.string.arrival_in_days, (int) days, time);
   }
 
   public static boolean isAndroidAutoSupported(Context context)

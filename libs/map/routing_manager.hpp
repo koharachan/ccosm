@@ -5,6 +5,7 @@
 #include "map/transit/transit_display.hpp"
 
 #include "routing/route.hpp"
+#include "routing/route_summary.hpp"
 #include "routing/router.hpp"
 #include "routing/router_delegate.hpp"
 #include "routing/routing_callbacks.hpp"
@@ -269,8 +270,19 @@ public:
 
   void CheckLocationForRouting(location::GpsInfo const & info);
   void CallRouteBuilded(routing::RouterResultCode code, storage::CountriesSet const & absentCountries);
-  void OnBuildRouteReady(routing::Route const & route, routing::RouterResultCode code);
-  void OnRebuildRouteReady(routing::Route const & route, routing::RouterResultCode code);
+  void OnBuildRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
+  void OnRebuildRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
+
+  /// Descriptions of all built routes, the selected one included.
+  std::vector<routing::RouteSummary> const & GetRouteSummaries() const { return m_routeSummaries; }
+  size_t GetSelectedRouteIndex() const { return m_selectedRouteIdx; }
+  /// \returns false if there is no such alternative or it's too late to change the route.
+  bool SelectRoute(size_t idx);
+  /// Selects an alternative route which is closer than |radius| to |pt|, both are in mercator.
+  bool SelectRouteByPoint(m2::PointD const & pt, double radius);
+  /// Shows localized |text| near the finish point.
+  void SetArrivalText(std::string const & text);
+
   void OnNeedMoreMaps(uint64_t routeId, storage::CountriesSet const & absentCountries);
   void OnRemoveRoute(routing::RouterResultCode code);
   void OnRoutePointPassed(RouteMarkType type, size_t intermediateIndex);
@@ -360,7 +372,11 @@ private:
   void SetRouterImpl(routing::RouterType type);
 
   /// \returns true if the route has warnings.
-  bool InsertRoute(routing::Route const & route);
+  bool InsertRoute(routing::RoutesResult const & result);
+
+  void InsertAlternativeRoutes(routing::RoutesResult const & result);
+  void RemoveAlternativeRoutes();
+  void UpdateRouteSummaries(routing::RoutesResult const & result);
 
   struct RoadInfo
   {
@@ -431,11 +447,15 @@ private:
   extrapolation::Extrapolator m_extrapolator;
 
   std::vector<dp::DrapeID> m_drapeSubroutes;
+  std::vector<dp::DrapeID> m_drapeAlternatives;
   mutable std::mutex m_drapeSubroutesMutex;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 
   TransitRouteInfo m_transitRouteInfo;
+
+  std::vector<routing::RouteSummary> m_routeSummaries;
+  size_t m_selectedRouteIdx = 0;
 
   struct RoutePointsTransaction
   {
