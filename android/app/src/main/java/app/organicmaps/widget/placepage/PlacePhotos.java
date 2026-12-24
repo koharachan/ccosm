@@ -3,7 +3,10 @@ package app.organicmaps.widget.placepage;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
+import android.os.Build;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +16,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.Metadata;
 import app.organicmaps.sdk.util.log.Logger;
 import app.organicmaps.util.Utils;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -92,7 +96,7 @@ public final class PlacePhotos
         throw new IOException("Can't open " + uri);
       data = read(stream, 4 * MAX_BYTES);
     }
-    final Bitmap bitmap = decode(data);
+    final Bitmap bitmap = rotate(decode(data), data);
     final File directory = getDirectory(context, object);
     if (!directory.isDirectory() && !directory.mkdirs())
       throw new IOException("Can't create " + directory);
@@ -100,6 +104,28 @@ public final class PlacePhotos
     {
       bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output);
     }
+  }
+
+  /// The orientation is stored in EXIF only.
+  @NonNull
+  private static Bitmap rotate(@NonNull Bitmap bitmap, @NonNull byte[] data) throws IOException
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N)
+      return bitmap;
+    final int orientation = new ExifInterface(new ByteArrayInputStream(data))
+                                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+    final int degrees = switch (orientation)
+    {
+      case ExifInterface.ORIENTATION_ROTATE_90 -> 90;
+      case ExifInterface.ORIENTATION_ROTATE_180 -> 180;
+      case ExifInterface.ORIENTATION_ROTATE_270 -> 270;
+      default -> 0;
+    };
+    if (degrees == 0)
+      return bitmap;
+    final Matrix matrix = new Matrix();
+    matrix.postRotate(degrees);
+    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
   }
 
   @WorkerThread

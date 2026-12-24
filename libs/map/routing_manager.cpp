@@ -1061,6 +1061,18 @@ void RoutingManager::UpdateRouteSummaries(RoutesResult const & result)
       CollectTrafficLights(route.GetRouteSegments(), route.GetSubrouteAttrs(0).GetStart().GetPoint(), trafficLights);
       summary.m_trafficLights = static_cast<uint32_t>(trafficLights.size());
     }
+    if (summary.m_hasAscent)
+    {
+      // The same value as in the altitude chart, where noise is filtered out.
+      DistanceAltitude da;
+      da.m_distances.push_back(0);
+      for (auto const & segment : route.GetRouteSegments())
+        da.m_distances.push_back(segment.GetDistFromBeginningMeters());
+      route.GetAltitudes(da.m_altitudes);
+      da.Simplify();
+      uint32_t descentM = 0;
+      da.CalculateAscentDescent(summary.m_ascentM, descentM);
+    }
     m_routeSummaries.push_back(summary);
   }
   AssignRouteLabels(m_routeSummaries);
