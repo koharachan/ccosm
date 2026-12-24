@@ -627,6 +627,7 @@ void RoutingSession::GenerateNotifications(std::vector<std::string> & notificati
   }
 
   m_speedCameraManager.GenerateNotifications(notifications);
+  m_turnNotificationsMgr.GenerateSpeedLimitNotifications(GetCurrentSpeedLimit(), notifications);
 }
 
 void RoutingSession::SetAutoReroute(bool autoReroute)

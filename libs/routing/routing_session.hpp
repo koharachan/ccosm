@@ -229,6 +229,7 @@ public:
   // Sound notifications for turn instructions.
   void GenerateNotifications(std::vector<std::string> & notifications, bool announceStreets);
   void EnableTurnNotifications(bool enable);
+  void EnableDetailedNotifications(bool enable) { m_turnNotificationsMgr.EnableDetails(enable); }
   void SetTurnNotificationsUnits(measurement_utils::Units const units);
   void SetTurnNotificationsLocale(std::string const & locale);
   bool AreTurnNotificationsEnabled() const;

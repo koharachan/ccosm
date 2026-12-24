@@ -6,6 +6,7 @@
 #include "base/logging.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace routing
@@ -103,9 +104,71 @@ std::string NotificationManager::GenerateOffRouteText(uint32_t distanceMeters) c
   return m_getTtsText.GetOffRouteNotification(distanceUnits, m_settings.GetLengthUnits());
 }
 
-std::string NotificationManager::GenerateSpeedCameraText() const
+std::string NotificationManager::GenerateSpeedCameraText(double speedLimitKmPH) const
 {
-  return m_getTtsText.GetSpeedCameraNotification();
+  return m_getTtsText.GetSpeedCameraNotification(ToSpeedUnits(measurement_utils::KmphToMps(speedLimitKmPH)));
+}
+
+uint32_t NotificationManager::ToSpeedUnits(double speedMps) const
+{
+  if (speedMps <= 0.0)
+    return 0;
+  return static_cast<uint32_t>(std::lround(measurement_utils::MpsToUnits(speedMps, m_settings.GetLengthUnits())));
+}
+
+void NotificationManager::GenerateSpeedLimitNotifications(double speedLimitMps,
+                                                          std::vector<std::string> & notifications)
+{
+  // Short pieces of roads with another limit (links, crossings) should not be announced.
+  uint32_t constexpr kStableCount = 4;
+  uint32_t constexpr kSpeedingCount = 5;
+  double constexpr kSpeedingFactor = 1.1;
+
+  if (!m_enabled || !m_detailsEnabled)
+    return;
+
+  auto const limit = ToSpeedUnits(speedLimitMps);
+  if (limit != m_candidateSpeedLimitUnits)
+  {
+    m_candidateSpeedLimitUnits = limit;
+    m_candidateSpeedLimitCount = 0;
+  }
+  if (m_candidateSpeedLimitCount < kStableCount)
+    ++m_candidateSpeedLimitCount;
+
+  // An advice about a turn is more important.
+  if (!notifications.empty())
+    return;
+
+  if (m_candidateSpeedLimitCount == kStableCount && limit != m_speedLimitUnits)
+  {
+    m_speedLimitUnits = limit;
+    m_speedingCount = 0;
+    m_speedingAnnounced = false;
+    if (limit > 0)
+    {
+      auto text = m_getTtsText.GetSpeedLimitNotification(limit);
+      if (!text.empty())
+        notifications.push_back(std::move(text));
+      return;
+    }
+  }
+
+  if (limit == 0 || limit != m_speedLimitUnits || m_speedMetersPerSecond <= speedLimitMps * kSpeedingFactor)
+  {
+    m_speedingCount = 0;
+    // Say it again only after the user has slowed down.
+    if (m_speedMetersPerSecond <= speedLimitMps)
+      m_speedingAnnounced = false;
+    return;
+  }
+
+  if (m_speedingAnnounced || ++m_speedingCount < kSpeedingCount)
+    return;
+  m_speedingAnnounced = true;
+  auto text = m_getTtsText.GetSpeedingNotification();
+  if (!text.empty())
+    notifications.push_back(std::move(text));
 }
 
 std::string NotificationManager::GenerateRoundaboutNotification(TurnItemDist const & entranceTurn,
@@ -342,6 +405,12 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
     return;
   turnNotifications.emplace_back(std::move(firstNotification));
 
+  if (m_detailsEnabled && m_nextTurnNotificationProgress == PronouncedNotification::First)
+  {
+    if (auto const lanes = m_getTtsText.GetLanesNotification(firstTurn.m_turnItem.m_lanes); !lanes.empty())
+      turnNotifications.back() += " " + lanes;
+  }
+
   // Generating notifications like "Then turn left" if necessary.
   std::string secondNotification =
       GenerateFollowingTurnSound(turns, 1 /* followingIdx */, RouteSegment::RoadNameInfo{}, true /* useThenPrefix */);
@@ -474,6 +543,9 @@ void NotificationManager::Reset()
   m_turnNotificationWithThen = false;
   m_secondTurnNotification = CarDirection::None;
   m_secondTurnNotificationIndex = 0;
+  m_candidateSpeedLimitUnits = 0;
+  m_candidateSpeedLimitCount = 0;
+  m_speedingCount = 0;
 }
 
 uint32_t NotificationManager::GetFirstNotificationDistM() const

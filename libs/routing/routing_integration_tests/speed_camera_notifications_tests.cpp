@@ -62,7 +62,7 @@ void InitRoutingSession(ms::LatLon const & from, ms::LatLon const & to, RoutingS
 
   routingSession.Init(nullptr /* PointCheckCallback */);
   routingSession.SetRoutingSettings(routing::GetRoutingSettings(routing::VehicleType::Car));
-  routingSession.AssignRouteForTesting(make_shared<Route>(route), result);
+  routingSession.AssignRouteForTesting(Route(route), result);
   routingSession.SetTurnNotificationsUnits(measurement_utils::Units::Metric);
   routingSession.GetSpeedCamManager().SetMode(mode);
   string const engShortJson = R"(

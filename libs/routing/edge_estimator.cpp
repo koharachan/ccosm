@@ -144,9 +144,11 @@ double GetSmallRoadsFactor(std::optional<HighwayType> type)
   case HighwayType::HighwayTrunk:
   case HighwayType::HighwayTrunkLink:
   case HighwayType::HighwayPrimary:
-  case HighwayType::HighwayPrimaryLink: return 1.3;
+  case HighwayType::HighwayPrimaryLink: return 2.0;
   case HighwayType::HighwaySecondary:
-  case HighwayType::HighwaySecondaryLink: return 1.15;
+  case HighwayType::HighwaySecondaryLink: return 1.6;
+  case HighwayType::HighwayTertiary:
+  case HighwayType::HighwayTertiaryLink: return 1.2;
   case HighwayType::HighwayTrack: return 1.5;
   case HighwayType::HighwaySteps: return 3.0;
   default: return 1.0;
@@ -725,6 +727,9 @@ double EdgeEstimator::ApplyStrategy(double weight, Segment const & segment, Road
   if (purpose != Purpose::Weight)
     return weight;
 
+  double constexpr kSmallRoadsDistanceCost = 3.0;
+  double constexpr kMaxPedestrianSmallRoadsFactor = 1.1;
+
   double const minWeight = road.GetDistance(segment.GetSegmentIdx()) / GetMaxWeightSpeedMpS();
   switch (m_strategy)
   {
@@ -733,7 +738,16 @@ double EdgeEstimator::ApplyStrategy(double weight, Segment const & segment, Road
   case Strategy::Fastest: weight = std::max(weight, minWeight); break;
   case Strategy::Motorways: weight *= GetMotorwaysFactor(road.GetHighwayType()); break;
   case Strategy::BigRoads: weight *= GetBigRoadsFactor(road.GetHighwayType()); break;
-  case Strategy::SmallRoads: weight = minWeight * GetSmallRoadsFactor(road.GetHighwayType()); break;
+  case Strategy::SmallRoads:
+  {
+    // Shorter routes are better, but not at the cost of roads which are too slow for the vehicle.
+    double factor = GetSmallRoadsFactor(road.GetHighwayType());
+    // Big roads have the same speed for pedestrians, so there is no reason for long detours.
+    if (m_vehicleType == VehicleType::Pedestrian)
+      factor = std::min(factor, kMaxPedestrianSmallRoadsFactor);
+    weight = (weight + kSmallRoadsDistanceCost * minWeight) * factor;
+    break;
+  }
   }
 
   if (!m_penalizedRoads.empty() && m_penalizedRoads.contains(MakeRoadKey(segment.GetMwmId(), segment.GetFeatureId())))

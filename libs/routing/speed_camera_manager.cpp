@@ -104,7 +104,7 @@ void SpeedCameraManager::GenerateNotifications(std::vector<std::string> & notifi
 
   if (VoiceSignalAvailable())
   {
-    notifications.emplace_back(m_notificationManager.GenerateSpeedCameraText());
+    notifications.emplace_back(m_notificationManager.GenerateSpeedCameraText(m_closestCamera.NoSpeed() ? 0.0 : m_closestCamera.m_maxSpeedKmH));
     ++m_voiceSignalCounter;
   }
 

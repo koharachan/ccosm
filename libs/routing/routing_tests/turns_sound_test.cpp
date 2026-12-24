@@ -928,6 +928,57 @@ UNIT_TEST(TurnsSound_SlightTurnWithCloseSecondTurnTest)
   TEST_EQUAL(turnNotifications, expectedNotification2, ());
 }
 
+UNIT_TEST(TurnsSound_LanesAndSpeedLimit)
+{
+  using routing::turns::lanes::LaneInfo;
+  using routing::turns::lanes::LaneWay;
+
+  string const json = R"({
+    "in_600_meters":"In 600 meters.",
+    "make_a_right_turn":"Turn right.",
+    "use_the_right_lanes":"Use the right %1$s lanes.",
+    "speed_limit":"Speed limit %1$s",
+    "speeding":"Slow down",
+    "speed_camera_limit":"Camera, limit %1$s",
+    "unknown_camera":"Camera"
+  })";
+  auto manager = NotificationManager::CreateNotificationManagerForTesting(
+      5 /* startBeforeSeconds */, 10 /* minStartBeforeMeters */, 100 /* maxStartBeforeMeters */,
+      100 /* minDistToSayNotificationMeters */, measurement_utils::Units::Metric, json, 20 /* notificationTimeSecond */,
+      30.0 /* speedMeterPerSecond */);
+
+  TurnItemDist turn{{5 /* idx */, CarDirection::TurnRight}, 650. /* m_distMeters */};
+  LaneInfo const other;
+  LaneInfo recommended;
+  recommended.recommendedWay = LaneWay::Right;
+  turn.m_turnItem.m_lanes = {other, recommended, recommended};
+
+  vector<string> notifications;
+  manager.GenerateTurnNotifications({turn}, notifications);
+  TEST_EQUAL(notifications.size(), 1, ());
+  TEST(notifications[0].find("lanes") == string::npos, (notifications));
+
+  manager.Reset();
+  manager.EnableDetails(true);
+  manager.GenerateTurnNotifications({turn}, notifications);
+  TEST_EQUAL(notifications.size(), 1, ());
+  TEST(notifications[0].ends_with("Use the right 2 lanes."), (notifications));
+
+  // 60 km/h limit while the speed is 30 m/s.
+  double const limitMps = measurement_utils::KmphToMps(60.0);
+  vector<string> said;
+  for (size_t i = 0; i < 30; ++i)
+  {
+    notifications.clear();
+    manager.GenerateSpeedLimitNotifications(limitMps, notifications);
+    said.insert(said.end(), notifications.begin(), notifications.end());
+  }
+  TEST_EQUAL(said, vector<string>({"Speed limit 60", "Slow down"}), ());
+
+  TEST_EQUAL(manager.GenerateSpeedCameraText(60.0), "Camera, limit 60", ());
+  TEST_EQUAL(manager.GenerateSpeedCameraText(), "Camera", ());
+}
+
 UNIT_TEST(GetJsonBufferTest)
 {
   string const localeNameEn = "en";

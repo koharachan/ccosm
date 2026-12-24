@@ -533,5 +533,32 @@
     },
     "unknown_camera": {
         "defaultMessage": "Speed camera ahead"
+    },
+    "speed_camera_limit": {
+        "defaultMessage": "Speed camera ahead, the limit is %1$s"
+    },
+    "speed_limit": {
+        "defaultMessage": "Speed limit %1$s"
+    },
+    "speeding": {
+        "defaultMessage": "You are over the speed limit"
+    },
+    "use_the_left_lane": {
+        "defaultMessage": "Use the left lane."
+    },
+    "use_the_left_lanes": {
+        "defaultMessage": "Use the left %1$s lanes."
+    },
+    "use_the_right_lane": {
+        "defaultMessage": "Use the right lane."
+    },
+    "use_the_right_lanes": {
+        "defaultMessage": "Use the right %1$s lanes."
+    },
+    "use_the_lane_from_left": {
+        "defaultMessage": "Use lane %1$s from the left."
+    },
+    "use_the_middle_lanes": {
+        "defaultMessage": "Use the middle lanes."
     }
 }

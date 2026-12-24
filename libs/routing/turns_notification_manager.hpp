@@ -60,7 +60,15 @@ public:
   std::string GenerateOffRouteText(uint32_t distanceMeters) const;
 
   /// \brief Generate text of speed camera notification.
-  std::string GenerateSpeedCameraText() const;
+  /// \param speedLimitKmPH is a speed limit of the camera or 0 if it's unknown.
+  std::string GenerateSpeedCameraText(double speedLimitKmPH = 0.0) const;
+
+  /// \brief Adds a notification when the speed limit is changed or when the user keeps exceeding it.
+  /// \param speedLimitMps is not positive if there is no limit or it's unknown.
+  void GenerateSpeedLimitNotifications(double speedLimitMps, std::vector<std::string> & notifications);
+
+  /// Turns on announcements of lanes and speed limits.
+  void EnableDetails(bool enable) { m_detailsEnabled = enable; }
 
   /// \brief GenerateTurnNotifications updates information about the next turn notification.
   /// It also fills turnNotifications when it's necessary.
@@ -151,9 +159,20 @@ private:
   /// So it works when the class enable and disable.
   CarDirection GenerateSecondTurnNotification(std::vector<TurnItemDist> const & turns);
 
+  uint32_t ToSpeedUnits(double speedMps) const;
+
   /// m_enabled == true when tts is turned on.
   /// Important! Clients (iOS/Android) implies that m_enabled is false by default.
   bool m_enabled;
+
+  bool m_detailsEnabled = false;
+
+  /// State of speed limit notifications.
+  uint32_t m_speedLimitUnits = 0;
+  uint32_t m_candidateSpeedLimitUnits = 0;
+  uint32_t m_candidateSpeedLimitCount = 0;
+  uint32_t m_speedingCount = 0;
+  bool m_speedingAnnounced = false;
 
   /// In m_speedMetersPerSecond is intended for some speed which will be used for
   /// conversion a distance in seconds to distance in meters. It could be a current
