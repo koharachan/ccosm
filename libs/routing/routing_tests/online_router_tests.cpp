@@ -122,8 +122,8 @@ UNIT_TEST(OnlineRouter_ParsePedestrianRoute)
 
 UNIT_TEST(OnlineRouter_PassedCheckpoints)
 {
-  Checkpoints checkpoints({mercator::FromLatLon(-1.0, 0.0), mercator::FromLatLon(0.0, 0.0),
-                           mercator::FromLatLon(0.001, 0.001)});
+  Checkpoints checkpoints(
+      {mercator::FromLatLon(-1.0, 0.0), mercator::FromLatLon(0.0, 0.0), mercator::FromLatLon(0.001, 0.001)});
   TEST(ParseRoutes(GetRouteJson(), checkpoints, VehicleType::Car).empty(), ("One leg for two subroutes"));
 
   checkpoints.PassNextPoint();

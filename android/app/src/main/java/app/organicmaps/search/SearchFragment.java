@@ -199,7 +199,8 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
 
   private static boolean doShowDownloadSuggest()
   {
-    return (!OnlineSearch.isOnline() && MapManager.nativeGetDownloadedCount() == 0 && !MapManager.nativeIsDownloading());
+    return (!OnlineSearch.isOnline() && MapManager.nativeGetDownloadedCount() == 0
+            && !MapManager.nativeIsDownloading());
   }
 
   private void showDownloadSuggest()

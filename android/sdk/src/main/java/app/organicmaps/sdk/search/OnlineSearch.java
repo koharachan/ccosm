@@ -110,8 +110,7 @@ public final class OnlineSearch
    * @param tags     OSM tags like "amenity:fuel" to find places of the category near the point, or an empty array.
    * @param listener is called in the UI thread, also when nothing is found.
    */
-  static void search(@NonNull String query, @NonNull String[] tags, double lat, double lon,
-                     @NonNull Listener listener)
+  static void search(@NonNull String query, @NonNull String[] tags, double lat, double lon, @NonNull Listener listener)
   {
     cancel();
     final StringBuilder url = new StringBuilder(sUrl);
@@ -176,9 +175,9 @@ public final class OnlineSearch
       {
         if (!name.isEmpty() && !place.hasName(name))
           continue;
-        final OnlinePlace res = name.isEmpty() ? place : new OnlinePlace(lat, lon, place.osmId(), place.key(),
-                                                                       place.value(), name, place.address(),
-                                                                       place.region());
+        final OnlinePlace res = name.isEmpty() ? place
+                                               : new OnlinePlace(lat, lon, place.osmId(), place.key(), place.value(),
+                                                                 name, place.address(), place.region());
         if (Thread.interrupted())
           return;
         UiThread.run(() -> listener.onDetails(res, new String[] {res.key(), res.value()}));

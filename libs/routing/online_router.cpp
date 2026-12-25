@@ -261,8 +261,8 @@ SpeedInUnits GetSpeedLimit(json_t const * maxspeed)
   double const speed = GetNumber(maxspeed, "speed");
   if (speed <= 0.0 || speed > 200.0)
     return {};
-  auto const units = GetString(maxspeed, "unit") == "mph" ? measurement_utils::Units::Imperial
-                                                          : measurement_utils::Units::Metric;
+  auto const units =
+      GetString(maxspeed, "unit") == "mph" ? measurement_utils::Units::Imperial : measurement_utils::Units::Metric;
   return {static_cast<MaxspeedType>(std::lround(speed)), units};
 }
 
@@ -302,8 +302,9 @@ public:
     Segment const segment(kFakeNumMwmId, static_cast<uint32_t>(id ^ (id >> 32)), 0 /* segmentIdx */,
                           true /* forward */);
     geometry::PointWithAltitude const junction(point, geometry::kInvalidAltitude);
-    auto & res = m_segments.emplace_back(segment, TurnItem(static_cast<uint32_t>(m_segments.size() + 1), CarDirection::None),
-                                         junction, name, onRoundabout);
+    auto & res =
+        m_segments.emplace_back(segment, TurnItem(static_cast<uint32_t>(m_segments.size() + 1), CarDirection::None),
+                                junction, name, onRoundabout);
     res.SetDistancesAndTime(m_meters, m_merc, m_time);
     m_geometry.push_back(point);
     return &res;
@@ -411,7 +412,7 @@ void AddLeg(json_t const * leg, VehicleType vehicleType, RouteBuilder & builder)
     for (size_t j = 1; j < points.size(); ++j, ++edge)
     {
       double const time = hasDurations ? json_number_value(json_array_get(durations, edge))
-                          : length > 0 ? stepTime * mercator::DistanceOnEarth(points[j - 1], points[j]) / length
+                        : length > 0   ? stepTime * mercator::DistanceOnEarth(points[j - 1], points[j]) / length
                                        : 0.0;
       if (auto * segment = builder.AddSegment(points[j], time, name, onRoundabout))
       {
@@ -435,8 +436,9 @@ std::optional<Route> ParseRoute(json_t const * json, Checkpoints const & checkpo
 
   std::vector<Route::SubrouteAttrs> subroutes;
   for (size_t i = 0; i < passedIdx; ++i)
-    subroutes.emplace_back(toPointWithAltitude(checkpoints.GetPoint(i)), toPointWithAltitude(checkpoints.GetPoint(i + 1)),
-                           0 /* beginSegmentIdx */, 0 /* endSegmentIdx */);
+    subroutes.emplace_back(toPointWithAltitude(checkpoints.GetPoint(i)),
+                           toPointWithAltitude(checkpoints.GetPoint(i + 1)), 0 /* beginSegmentIdx */,
+                           0 /* endSegmentIdx */);
 
   RouteBuilder builder(vehicleType);
   builder.Start(checkpoints.GetPointFrom());
@@ -652,7 +654,7 @@ std::string MakeOsrmUrl(std::string const & url, Checkpoints const & checkpoints
   if (res.ends_with(kOsrmPath))
   {
     res += vehicleType == VehicleType::Pedestrian ? "/walking"
-           : vehicleType == VehicleType::Bicycle  ? "/cycling"
+         : vehicleType == VehicleType::Bicycle    ? "/cycling"
                                                   : "/driving";
   }
   for (size_t i = checkpoints.GetPassedIdx(); i <= checkpoints.GetNumSubroutes(); ++i)
@@ -718,13 +720,12 @@ RouterResultCode OnlineRouter::CalculateRoute(Checkpoints const & checkpoints, m
   auto const addRoutes = [&](RoutePreference preference, uint32_t alternatives)
   {
     std::string response;
-    int const code =
-        isOsrm ? Request(online_router::MakeOsrmUrl(url, checkpoints, m_vehicleType, alternatives), {} /* body */,
-                         timeout, delegate, response)
-               : Request(url + "/route",
-                         online_router::MakeValhallaRequest(checkpoints, startDirection, m_vehicleType, preference,
-                                                            alternatives),
-                         timeout, delegate, response);
+    int const code = isOsrm ? Request(online_router::MakeOsrmUrl(url, checkpoints, m_vehicleType, alternatives),
+                                      {} /* body */, timeout, delegate, response)
+                            : Request(url + "/route",
+                                      online_router::MakeValhallaRequest(checkpoints, startDirection, m_vehicleType,
+                                                                         preference, alternatives),
+                                      timeout, delegate, response);
     // Servers return 400 if there is no route.
     if (code != 200)
     {

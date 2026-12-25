@@ -391,16 +391,20 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeUpdate
   g_framework->NativeFramework()->UpdateViewport(g_results);
 }
 
-JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeShowPlace(
-    JNIEnv * env, jclass, jdouble lat, jdouble lon, jstring name, jstring address, jobjectArray tags, jboolean moveMap)
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeShowPlace(JNIEnv * env, jclass, jdouble lat,
+                                                                                    jdouble lon, jstring name,
+                                                                                    jstring address, jobjectArray tags,
+                                                                                    jboolean moveMap)
 {
   Framework::OnlinePlace place{
       {lat, lon}, jni::ToNativeString(env, name), jni::ToNativeString(env, address), ToTags(env, tags)};
   g_framework->NativeFramework()->ShowOnlinePlace(place, moveMap);
 }
 
-JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeSetMapResults(
-    JNIEnv * env, jclass, jdoubleArray latLons, jobjectArray names, jobjectArray tags)
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeSetMapResults(JNIEnv * env, jclass,
+                                                                                        jdoubleArray latLons,
+                                                                                        jobjectArray names,
+                                                                                        jobjectArray tags)
 {
   auto const count = static_cast<size_t>(env->GetArrayLength(names));
   std::vector<jdouble> coords(count * 2);
@@ -419,8 +423,9 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeSetMap
   g_framework->NativeFramework()->SetOnlineSearchResults(places);
 }
 
-JNIEXPORT jobjectArray JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeGetCategoryTags(
-    JNIEnv * env, jclass, jstring name, jstring locale)
+JNIEXPORT jobjectArray JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeGetCategoryTags(JNIEnv * env, jclass,
+                                                                                                  jstring name,
+                                                                                                  jstring locale)
 {
   std::string category = jni::ToNativeString(env, name);
   strings::Trim(category);

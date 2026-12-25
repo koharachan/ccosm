@@ -25,7 +25,7 @@ public class OnlinePlaceTest
   {
     // The same object with another type is skipped, and places without names are named by their addresses.
     final String json = "{'features':[" + PLACE + "," + PLACE.replace("amenity", "shop") + ","
-                        + PLACE.replace("'name':'萬寧 Mannings',", "").replace("'osm_id':1", "'osm_id':2") + "]}";
+                      + PLACE.replace("'name':'萬寧 Mannings',", "").replace("'osm_id':1", "'osm_id':2") + "]}";
     final List<OnlinePlace> places = OnlinePlace.parse(json);
     assertEquals(2, places.size());
 

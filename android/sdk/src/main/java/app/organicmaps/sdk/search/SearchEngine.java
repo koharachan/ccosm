@@ -255,10 +255,10 @@ public enum SearchEngine implements SearchListener, MapSearchListener,
     mLon = hasLocation ? lon : 0;
     // Places near the center of the map are preferred, as well as in offline search.
     final double[] center = Framework.nativeGetScreenRectCenter();
-    mIsOnlineRunning = startOnlineSearch(query, isCategory, locale, center[0], center[1],
-                                         places -> onPlaces(places, timestamp));
-    mIsOfflineRunning = nativeRunSearch(query.getBytes(StandardCharsets.UTF_8), isCategory, locale, timestamp,
-                                        hasLocation, lat, lon);
+    mIsOnlineRunning =
+        startOnlineSearch(query, isCategory, locale, center[0], center[1], places -> onPlaces(places, timestamp));
+    mIsOfflineRunning =
+        nativeRunSearch(query.getBytes(StandardCharsets.UTF_8), isCategory, locale, timestamp, hasLocation, lat, lon);
     return mIsOfflineRunning || mIsOnlineRunning;
   }
 

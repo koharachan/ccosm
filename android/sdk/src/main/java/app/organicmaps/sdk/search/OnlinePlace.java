@@ -84,7 +84,7 @@ public record OnlinePlace(double lat, double lon, @NonNull String osmId, @NonNul
     // About 100 meters.
     final double maxDiff = 0.001;
     return result.type == SearchResult.TYPE_RESULT && Math.abs(result.lat - lat) < maxDiff
-        && Math.abs(result.lon - lon) < maxDiff && hasName(result.name);
+ && Math.abs(result.lon - lon) < maxDiff && hasName(result.name);
   }
 
   boolean hasName(@NonNull String other)
