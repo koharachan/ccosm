@@ -58,17 +58,24 @@ std::array<size_t, 11> constexpr kAverageSegmentsCount = {
 
 double constexpr kMetersPerLevel = 3.0;
 
-double GetBuildingHeightInMeters(FeatureType & f)
+/// Buildings without data are up to three levels high, but small ones like garages are lower.
+double GetDefaultBuildingHeightInMeters(FeatureType & f, int zoomLevel)
 {
-  double constexpr kDefaultHeightInMeters = 3.0;
+  auto const rect = f.GetLimitRect(zoomLevel);
+  double const widthInMeters = std::min(mercator::DistanceOnEarth(rect.LeftBottom(), rect.RightBottom()),
+                                        mercator::DistanceOnEarth(rect.LeftBottom(), rect.LeftTop()));
+  return std::clamp(widthInMeters, kMetersPerLevel, 3.0 * kMetersPerLevel);
+}
 
-  double heightInMeters = kDefaultHeightInMeters;
+double GetBuildingHeightInMeters(FeatureType & f, int zoomLevel)
+{
+  double heightInMeters = 0.0;
 
   auto value = f.GetMetadata(feature::Metadata::FMD_HEIGHT);
   if (!value.empty())
   {
     if (!strings::to_double(value, heightInMeters))
-      heightInMeters = kDefaultHeightInMeters;
+      heightInMeters = 0.0;
   }
   else
   {
@@ -77,9 +84,11 @@ double GetBuildingHeightInMeters(FeatureType & f)
     {
       if (strings::to_double(value, heightInMeters))
         heightInMeters *= kMetersPerLevel;
+      else
+        heightInMeters = 0.0;
     }
   }
-  return heightInMeters;
+  return heightInMeters > 0.0 ? heightInMeters : GetDefaultBuildingHeightInMeters(f, zoomLevel);
 }
 
 double GetBuildingMinHeightInMeters(FeatureType & f)
@@ -287,7 +296,7 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s, TI
   float areaMinHeight = 0.0f;
   if (is3dBuilding)
   {
-    double const heightInMeters = GetBuildingHeightInMeters(f);
+    double const heightInMeters = GetBuildingHeightInMeters(f, m_zoomLevel);
     double const minHeightInMeters = GetBuildingMinHeightInMeters(f);
     // Loads geometry of the feature.
     featureCenter = feature::GetCenter(f, m_zoomLevel);

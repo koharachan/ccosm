@@ -20,5 +20,7 @@ layout (binding = 1) uniform sampler2D u_colorTex;
 void main()
 {
   vec4 finalColor = vec4(texture(u_colorTex, v_colorTexCoords).rgb, u_opacity);
-  v_FragColor = vec4((v_intensity * 0.2 + 0.8) * finalColor.rgb, finalColor.a);
+  // Keeps buildings distinguishable from the ground in dark styles.
+  vec3 color = finalColor.rgb + 0.12 * (1.0 - finalColor.rgb);
+  v_FragColor = vec4((v_intensity * 0.4 + 0.62) * color, finalColor.a);
 }
