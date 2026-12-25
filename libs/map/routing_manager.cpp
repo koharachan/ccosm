@@ -63,6 +63,7 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -1068,8 +1069,10 @@ void RoutingManager::UpdateRouteSummaries(RoutesResult const & result)
     {
       vector<pair<m2::PointD, FeatureID>> trafficLights;
       CollectTrafficLights(route.GetRouteSegments(), route.GetSubrouteAttrs(0).GetStart().GetPoint(), trafficLights);
-      // Online routers don't return traffic lights.
-      bool const isOnline = route.GetRouteSegments().front().GetSegment().GetMwmId() == kFakeNumMwmId;
+      // Online routers don't return traffic lights. Offline routes have fake segments at their ends only.
+      auto const & segments = route.GetRouteSegments();
+      bool const isOnline = std::all_of(segments.begin(), segments.end(), [](RouteSegment const & s)
+      { return s.GetSegment().GetMwmId() == kFakeNumMwmId; });
       summary.m_trafficLights = isOnline ? -1 : static_cast<int>(trafficLights.size());
     }
     if (summary.m_hasAscent)
@@ -1561,7 +1564,8 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
                                   [this](RoutesResult const & result, RouterResultCode code)
     { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
                                   RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
-                                  true /* adjustToPrevRoute */);
+                                  // Alternatives are needed until the navigation is started.
+                                  m_routingSession.IsFollowing() /* adjustToPrevRoute */);
   }
 }
 

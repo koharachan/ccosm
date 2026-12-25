@@ -26,6 +26,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+import androidx.preference.PreferenceManager;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.dialog.CustomMapServerDialog;
 import app.organicmaps.downloader.MapManagerHelper;
@@ -54,6 +55,8 @@ import java.util.Objects;
 @SuppressLint("StringFormatMatches")
 public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 {
+  private static final String PREF_SKIPPED = "world_map_download_skipped";
+
   private static final String TAG = DownloadResourcesLegacyActivity.class.getSimpleName();
 
   private MaterialTextView mTvMessage;
@@ -214,6 +217,7 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       UiUtils.showIf(OnlineSearch.isOnline(), useOnline);
       useOnline.setOnClickListener(v -> {
         nativeCancelCurrentFile();
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(PREF_SKIPPED, true).apply();
         onProceedToMapClicked();
       });
       Utils.keepScreenOn(true, getWindow());
@@ -228,9 +232,12 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
   }
 
   /// The overview map isn't needed online, and downloaded maps work without it.
-  private static boolean canSkipDownload()
+  private boolean canSkipDownload()
   {
-    return OnlineSearch.isOnline() != (MapManager.nativeGetDownloadedCount() > 0);
+    final boolean hasMaps = MapManager.nativeGetDownloadedCount() > 0;
+    if (!OnlineSearch.isOnline())
+      return hasMaps;
+    return !hasMaps || PreferenceManager.getDefaultSharedPreferences(this).getBoolean(PREF_SKIPPED, false);
   }
 
   @CallSuper

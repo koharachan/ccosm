@@ -139,7 +139,7 @@ final class RouteCardsAdapter extends RecyclerView.Adapter<RouteCardsAdapter.Vie
       if (mShowTrafficLights && route.trafficLights >= 0)
         setExtra(R.drawable.ic_traffic_light, String.valueOf(route.trafficLights),
                  context.getString(R.string.route_traffic_lights, route.trafficLights));
-      else if (route.ascentM >= 0)
+      else if (!mShowTrafficLights && route.ascentM >= 0)
       {
         final String ascent = Framework.nativeFormatAltitude(route.ascentM);
         setExtra(R.drawable.ic_ascent, ascent, context.getString(R.string.route_ascent, ascent));
