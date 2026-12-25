@@ -152,4 +152,42 @@ UNIT_TEST(OnlineRouter_ValhallaRequest)
   TEST(request.find("\"heading\":90") != std::string::npos, (request));
   TEST(request.find("\"alternates\":2") != std::string::npos, (request));
 }
+UNIT_TEST(OnlineRouter_ParseSigns)
+{
+  struct Sign
+  {
+    std::string m_destinations, m_ref, m_names;
+  };
+  for (auto const & sign :
+       {Sign{"G4, G15: 宝安, 福田", "G4;G15", "宝安; 福田"}, Sign{"S15", "S15", ""}, Sign{"黄埔立交", "", "黄埔立交"},
+        Sign{"2nd Avenue", "", "2nd Avenue"}, Sign{"none|none|none|4", "4", ""},
+        Sign{"4: 西區 Western District, 九龍(東) Kowloon (E), 西區, 九龍（東）", "4", "西區; 九龍（東）"},
+        Sign{"I 80 East: San Jose, San Jose Airport", "I 80 East", "San Jose; San Jose Airport"}})
+  {
+    std::string json = GetRouteJson();
+    std::string const name = R"("name":"Second Street")";
+    json.replace(json.find(name), name.size(),
+                 name + R"(,"exits":"53A","destinations":")" + sign.m_destinations + "\"");
+
+    Checkpoints const checkpoints(mercator::FromLatLon(0.0, 0.0), mercator::FromLatLon(0.001, 0.001));
+    auto routes = ParseRoutes(json, checkpoints, VehicleType::Car);
+    TEST_EQUAL(routes.size(), 1, ());
+
+    RouteSegment::RoadNameInfo info;
+    routes[0].GetNextTurnStreetName(info);
+    TEST_EQUAL(info.m_junction_ref, "53A", ());
+    TEST_EQUAL(info.m_destination_ref, sign.m_ref, ());
+    TEST_EQUAL(info.m_destination, sign.m_names, ());
+
+    routes[0].GetCurrentStreetName(info);
+    TEST(info.m_highwayClass == ftypes::HighwayClass::Motorway, ());
+
+    // The turn is the end of Main Street.
+    std::vector<m2::PointD> points;
+    size_t const turnIdx = routes[0].GetGuidePoints(points);
+    TEST_LESS(turnIdx + 1, points.size(), ());
+    TEST(AlmostEqualAbs(points[turnIdx], mercator::FromLatLon(0.001, 0.0), 1.0E-7), ());
+    TEST_ALMOST_EQUAL_ABS(mercator::DistanceOnEarth(points[turnIdx], points.back()), 60.0, 1.0, ());
+  }
+}
 }  // namespace online_router_tests

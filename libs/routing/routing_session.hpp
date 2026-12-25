@@ -185,6 +185,8 @@ public:
 
   SessionState OnLocationPositionChanged(location::GpsInfo const & info);
   void GetRouteFollowingInfo(FollowingInfo & info) const;
+  /// @see Route::GetGuidePoints. |points| are empty if there is no navigation.
+  size_t GetGuidePoints(std::vector<m2::PointD> & points) const;
   double GetDistanceToNextTurn() const;
   double GetCurrentSpeedLimit() const;
 

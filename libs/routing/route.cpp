@@ -501,6 +501,34 @@ void Route::GetClosestTurnAfterIdx(size_t segIdx, TurnItem & turn) const
   CHECK(false, ("The last turn should be ReachedYourDestination."));
 }
 
+size_t Route::GetGuidePoints(std::vector<m2::PointD> & points) const
+{
+  double constexpr kAfterTurnM = 60.0;
+
+  double distanceToTurnM;
+  TurnItem turn;
+  GetNearestTurn(distanceToTurnM, turn);
+
+  auto const & poly = m_poly.GetPolyline();
+  auto const current = m_poly.GetCurrentIter();
+  points.clear();
+  points.push_back(current.m_pt);
+  for (size_t i = current.m_ind + 1; i <= turn.m_index && i < poly.GetSize(); ++i)
+    points.push_back(poly.GetPoint(i));
+  size_t const turnIdx = points.size() - 1;
+
+  double leftM = kAfterTurnM;
+  for (size_t i = turn.m_index + 1; i < poly.GetSize() && leftM > 0.0; ++i)
+  {
+    m2::PointD const prev = points.back();
+    m2::PointD const & next = poly.GetPoint(i);
+    double const lengthM = mercator::DistanceOnEarth(prev, next);
+    points.push_back(lengthM > leftM ? prev + (next - prev) * (leftM / lengthM) : next);
+    leftM -= lengthM;
+  }
+  return turnIdx;
+}
+
 void Route::GetNearestTurn(double & distanceToTurnMeters, TurnItem & turn) const
 {
   // Note. |m_poly.GetCurrentIter().m_ind| is a point index of last passed point at |m_poly|.
@@ -967,6 +995,7 @@ RoadInfo GetRoadInfo(RouteSegment::RoadNameInfo const & road)
   info.m_destinationRef = ftypes::GetRoadShieldDisplayRef(road.m_destination_ref);
   info.m_destination = road.m_destination;
   info.m_isLink = road.m_isLink;
+  info.m_highwayClass = road.m_highwayClass;
   return info;
 }
 

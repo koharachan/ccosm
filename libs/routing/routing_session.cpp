@@ -419,6 +419,7 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
   turns::TurnItem turn;
   m_route->GetNearestTurn(distanceToTurnMeters, turn);
   info.m_distToTurn = platform::Distance::CreateFormatted(distanceToTurnMeters);
+  info.m_distToTurnMeters = distanceToTurnMeters;
   info.m_routeId = m_route->GetRouteId();
   info.m_turnIndex = turn.m_index;
   info.m_currentStep = m_route->GetStepSequenceForTurn(turn.m_index);
@@ -442,6 +443,7 @@ void RoutingSession::GetRouteFollowingInfo(FollowingInfo & info) const
 
   RouteSegment::RoadNameInfo currentRoadNameInfo;
   m_route->GetCurrentStreetName(currentRoadNameInfo);
+  info.m_currentRoadInfo = GetRoadInfo(currentRoadNameInfo);
   GetFullRoadName(currentRoadNameInfo, info.m_currentStreetShields, info.m_currentStreetName);
   RouteSegment::RoadNameInfo nextRoadNameInfo;
   m_route->GetNextTurnStreetName(nextRoadNameInfo);
@@ -988,6 +990,13 @@ bool RoutingSession::GetRouteJunctionPoints(std::vector<geometry::PointWithAltit
     routeJunctionPoints.push_back(s.GetJunction());
 
   return true;
+}
+
+size_t RoutingSession::GetGuidePoints(std::vector<m2::PointD> & points) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  points.clear();
+  return IsNavigable() ? m_route->GetGuidePoints(points) : 0;
 }
 
 bool RoutingSession::GetRouteAltitudesAndDistancesM(std::vector<double> & routeSegDistanceM,

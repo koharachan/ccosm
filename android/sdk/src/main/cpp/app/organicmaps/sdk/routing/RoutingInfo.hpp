@@ -17,23 +17,24 @@ jobject ToJavaRoadInfo(JNIEnv * env, routing::RoadInfo const & roadInfo)
   static jclass const roadInfoClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/routing/RoadInfo");
   static jmethodID const roadInfoConstructorID =
       jni::GetConstructorID(env, roadInfoClass,
-                           "("
-                           "Ljava/lang/String;"
-                           "Lapp/organicmaps/sdk/routing/roadshield/RoadShieldInfo;"
-                           "Ljava/lang/String;"
-                           "Ljava/lang/String;"
-                           "Ljava/lang/String;"
-                           "Ljava/lang/String;"
-                           "Ljava/lang/String;"
-                           "Z"
-                           ")V");
+                            "("
+                            "Ljava/lang/String;"
+                            "Lapp/organicmaps/sdk/routing/roadshield/RoadShieldInfo;"
+                            "Ljava/lang/String;"
+                            "Ljava/lang/String;"
+                            "Ljava/lang/String;"
+                            "Ljava/lang/String;"
+                            "Ljava/lang/String;"
+                            "Z"
+                            "I"
+                            ")V");
 
-  jobject const result = env->NewObject(
-      roadInfoClass, roadInfoConstructorID, jni::ToJavaString(env, roadInfo.m_formattedName),
-      ToJavaRoadShieldInfo(env, roadInfo.m_shields), jni::ToJavaString(env, roadInfo.m_name),
-      jni::ToJavaString(env, roadInfo.m_ref), jni::ToJavaString(env, roadInfo.m_junctionRef),
-      jni::ToJavaString(env, roadInfo.m_destinationRef), jni::ToJavaString(env, roadInfo.m_destination),
-      static_cast<jboolean>(roadInfo.m_isLink));
+  jobject const result =
+      env->NewObject(roadInfoClass, roadInfoConstructorID, jni::ToJavaString(env, roadInfo.m_formattedName),
+                     ToJavaRoadShieldInfo(env, roadInfo.m_shields), jni::ToJavaString(env, roadInfo.m_name),
+                     jni::ToJavaString(env, roadInfo.m_ref), jni::ToJavaString(env, roadInfo.m_junctionRef),
+                     jni::ToJavaString(env, roadInfo.m_destinationRef), jni::ToJavaString(env, roadInfo.m_destination),
+                     static_cast<jboolean>(roadInfo.m_isLink), static_cast<jint>(roadInfo.m_highwayClass));
   ASSERT(result, (jni::DescribeException()));
   return result;
 }
@@ -71,6 +72,8 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
                             "J"                                                       // routeId
                             "Ljava/lang/Integer;"                                     // currentStep
                             "Ljava/lang/Integer;"                                     // nextStep
+                            "Lapp/organicmaps/sdk/routing/RoadInfo;"                  // currentRoadInfo
+                            "D"                                                       // distToTurnMeters
                             ")V");
 
   jobjectArray jLanes = CreateLanesInfo(env, info.m_lanes);
@@ -113,7 +116,9 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
                                         ToJavaRoadInfo(env, info.m_nextRoadInfo),
                                         static_cast<jboolean>(info.m_isLeftHandTraffic),
                                         static_cast<jlong>(info.m_routeId),
-                                        currentStepRef.get(), nextStepRef.get());
+                                        currentStepRef.get(), nextStepRef.get(),
+                                        ToJavaRoadInfo(env, info.m_currentRoadInfo),
+                                        info.m_distToTurnMeters);
   ASSERT(result, (jni::DescribeException()));
   return result;
 }

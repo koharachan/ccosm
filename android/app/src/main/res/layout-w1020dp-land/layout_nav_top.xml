@@ -13,6 +13,11 @@
     android:id="@+id/statutbar"
     android:layout_height="1dp"
     app:layout_constraintTop_toTopOf="parent" />
+  <app.organicmaps.widget.GuideBandView
+    android:id="@+id/guide_band"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone" />
   <LinearLayout
     android:id="@+id/street_frame"
     android:layout_width="500dp"
@@ -138,13 +143,30 @@
       app:lanesEditModeLanesCount="10"
       tools:visibility="visible" />
 
+  <app.organicmaps.widget.DirectionSignView
+    android:id="@+id/direction_sign"
+    android:layout_width="360dp"
+    android:layout_height="wrap_content"
+    android:elevation="@dimen/nav_elevation"
+    android:visibility="gone"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/statutbar" />
+
+  <androidx.constraintlayout.widget.Barrier
+    android:id="@+id/nav_signs_end"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    app:barrierAllowsGoneWidgets="false"
+    app:barrierDirection="end"
+    app:constraint_referenced_ids="nav_next_turn_container,direction_sign" />
+
   <app.organicmaps.widget.CurrentSpeedView
       android:id="@+id/nav_current_speed"
       style="@style/MwmWidget.CurrentSpeed"
       android:layout_width="60dp"
       android:layout_height="60dp"
       android:layout_margin="@dimen/margin_half"
-      app:layout_constraintStart_toEndOf="@id/nav_next_turn_container"
+      app:layout_constraintStart_toEndOf="@id/nav_signs_end"
       app:layout_constraintTop_toBottomOf="@id/street_frame"/>
 
   <app.organicmaps.widget.SpeedLimitView
@@ -153,7 +175,7 @@
     android:layout_width="50dp"
     android:layout_height="50dp"
     android:layout_margin="@dimen/margin_half"
-    app:layout_constraintStart_toEndOf="@id/nav_next_turn_container"
+    app:layout_constraintStart_toEndOf="@id/nav_signs_end"
     app:layout_constraintTop_toBottomOf="@id/nav_current_speed"
     android:translationY="-21dp"
     android:translationX="-12dp"

@@ -213,6 +213,11 @@ public class Framework
   @Nullable
   public static native RoutingInfo nativeGetRouteFollowingInfo();
 
+  /// The route from the current position to a bit after the next turn.
+  /// @return Index of the turn and then x and y of every point in pixels of the map view.
+  @Nullable
+  public static native float[] nativeGetGuidePoints();
+
   public static native double nativeGetRoadSpeedLimit(double lat, double lon, double bearingDeg);
   public static native void nativeResetRoadSpeedLimit();
 

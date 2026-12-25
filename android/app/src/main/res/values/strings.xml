@@ -1106,6 +1106,10 @@
     <string name="route_label_small_roads">Small roads</string>
     <string name="route_label_alternative">Option %1$d</string>
     <string name="route_traffic_lights">Traffic lights: %1$d</string>
+    <!-- Number of the exit on a direction sign -->
+    <string name="sign_exit">Exit %1$s</string>
+    <!-- Before the arrow of the turn after the next one -->
+    <string name="sign_then">Then</string>
     <string name="route_ascent">Ascent: %1$s</string>
     <string name="arrival_today">Arrive at %1$s</string>
     <string name="arrival_tomorrow">Arrive tomorrow at %1$s</string>

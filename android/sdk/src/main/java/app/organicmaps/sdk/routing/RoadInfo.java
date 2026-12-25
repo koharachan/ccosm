@@ -27,10 +27,12 @@ public final class RoadInfo
   @NonNull
   public final String destination;
   public final boolean isLink;
+  /// Value of ftypes::HighwayClass, see libs/indexer/ftypes_matcher.hpp.
+  public final int highwayClass;
 
-  private RoadInfo(@NonNull String formattedName, @Nullable RoadShieldInfo shields, @NonNull String name,
-                   @NonNull String ref, @NonNull String junctionRef, @NonNull String destinationRef,
-                   @NonNull String destination, boolean isLink)
+  public RoadInfo(@NonNull String formattedName, @Nullable RoadShieldInfo shields, @NonNull String name,
+                  @NonNull String ref, @NonNull String junctionRef, @NonNull String destinationRef,
+                  @NonNull String destination, boolean isLink, int highwayClass)
   {
     this.formattedName = formattedName;
     this.shields = shields;
@@ -40,5 +42,6 @@ public final class RoadInfo
     this.destinationRef = destinationRef;
     this.destination = destination;
     this.isLink = isLink;
+    this.highwayClass = highwayClass;
   }
 }

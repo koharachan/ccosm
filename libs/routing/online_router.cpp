@@ -139,6 +139,78 @@ std::string GetRoadName(std::string_view names)
   return res;
 }
 
+/// Signs above lanes are separated by '|' and may be "none".
+std::vector<std::string> SplitSign(std::string_view list)
+{
+  std::vector<std::string> res;
+  strings::Tokenize(list, ",|", [&res](std::string_view item)
+  {
+    strings::Trim(item);
+    if (!item.empty() && item != "none" && std::find(res.begin(), res.end(), item) == res.end())
+      res.emplace_back(item);
+  });
+  return res;
+}
+
+/// Removes "中區 Central" if there is also "中區".
+void RemoveTranslated(std::vector<std::string> & names)
+{
+  auto const normalize = [](std::string s)
+  {
+    for (auto const & [from, to] : {std::pair{"（", "("}, {"）", ")"}})
+      for (size_t pos = 0; (pos = s.find(from, pos)) != std::string::npos;)
+        s.replace(pos, std::string_view(from).size(), to);
+    return s;
+  };
+  std::vector<std::string> normalized;
+  for (auto const & name : names)
+    normalized.push_back(normalize(name));
+
+  std::erase_if(names, [&](std::string const & name)
+  {
+    std::string const full = normalize(name);
+    return std::any_of(normalized.begin(), normalized.end(), [&full](std::string const & s)
+    {
+      if (s.size() >= full.size() || !full.starts_with(s) || strings::IsASCIIString(s))
+        return false;
+      char const next = full[s.size()];
+      return next == ' ' || (next >= 'A' && next <= 'Z');
+    });
+  });
+}
+
+/// "4", "G4", "S15" or "I 280 North", but not "Main Street" or "2nd Avenue".
+bool IsRoadNumber(std::string_view s)
+{
+  size_t const digit = s.find_first_of("0123456789");
+  if (digit == 0)
+    return s.size() <= 4 && s.find_first_not_of("0123456789") == std::string_view::npos;
+  return digit != std::string_view::npos && digit <= 4 && strings::IsASCIIString(s.substr(0, digit)) &&
+         std::all_of(s.begin(), s.begin() + digit,
+                     [](char c) { return c == ' ' || c == '-' || (c >= 'A' && c <= 'Z'); });
+}
+
+/// Splits signs like "G4, G15: 宝安, 福田", "S15" or "宝安, 福田".
+void SetDestinations(std::string_view destinations, RouteSegment::RoadNameInfo & info)
+{
+  std::vector<std::string> refs;
+  std::vector<std::string> names;
+  if (auto const colon = destinations.find(": "); colon != std::string_view::npos)
+  {
+    refs = SplitSign(destinations.substr(0, colon));
+    names = SplitSign(destinations.substr(colon + 2));
+  }
+  else
+  {
+    names = SplitSign(destinations);
+    if (std::all_of(names.begin(), names.end(), &IsRoadNumber))
+      refs.swap(names);
+  }
+  RemoveTranslated(names);
+  info.m_destination_ref = strings::JoinStrings(refs, ";");
+  info.m_destination = strings::JoinStrings(names, "; ");
+}
+
 lanes::LaneWay GetLaneWay(std::string_view way, bool leftHandTraffic)
 {
   using enum lanes::LaneWay;
@@ -399,8 +471,11 @@ void AddLeg(json_t const * leg, VehicleType vehicleType, RouteBuilder & builder)
 
     RouteSegment::RoadNameInfo name(GetRoadName(GetString(step, "name")), std::string(GetString(step, "ref")),
                                     std::string(GetString(step, "exits")), "" /* destinationRef */,
-                                    std::string(GetString(step, "destinations")),
+                                    "" /* destination */,
                                     vehicleType == VehicleType::Car && (type == "off ramp" || type == "on ramp"));
+    SetDestinations(GetString(step, "destinations"), name);
+    if (edge < edges && (roadTypes[edge] & static_cast<uint8_t>(RoutingOptions::Option::Motorway)))
+      name.m_highwayClass = ftypes::HighwayClass::Motorway;
 
     auto const & points = geometries[i];
     double length = 0.0;

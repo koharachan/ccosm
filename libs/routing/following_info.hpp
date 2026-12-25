@@ -41,6 +41,7 @@ public:
   /// @name Formatted distance to the next turn.
   //@{
   platform::Distance m_distToTurn;
+  double m_distToTurnMeters = 0.0;
   uint64_t m_routeId = 0;
   uint32_t m_turnIndex;
   std::optional<uint32_t> m_currentStep;
@@ -75,6 +76,7 @@ public:
   // Road shields for the next next street.
   RoadShieldInfo m_nextNextStreetShields;
 
+  RoadInfo m_currentRoadInfo;
   RoadInfo m_nextRoadInfo;
 
   // True in left-hand-driving regions (e.g. UK, Japan)

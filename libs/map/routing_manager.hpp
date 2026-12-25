@@ -202,6 +202,7 @@ public:
   void FollowRoute();
   void CloseRouting(bool removeRoutePoints);
   void GetRouteFollowingInfo(routing::FollowingInfo & info) const;
+  size_t GetGuidePoints(std::vector<m2::PointD> & points) const { return m_routingSession.GetGuidePoints(points); }
 
   // Speed limit of the road nearest to the position, matched against |bearingDeg|.
   // @returns m/s, 0 for "no limit" (maxspeed=none), -1 if unknown.

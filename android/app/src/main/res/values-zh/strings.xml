@@ -1021,6 +1021,8 @@
     <string name="route_label_small_roads">小路方案</string>
     <string name="route_label_alternative">方案%1$d</string>
     <string name="route_traffic_lights">红绿灯：%1$d</string>
+    <string name="sign_exit">出口 %1$s</string>
+    <string name="sign_then">随后</string>
     <string name="route_ascent">爬升：%1$s</string>
     <string name="arrival_today">%1$s到达</string>
     <string name="arrival_tomorrow">明天%1$s到达</string>

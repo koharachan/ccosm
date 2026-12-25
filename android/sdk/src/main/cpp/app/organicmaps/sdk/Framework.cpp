@@ -1391,6 +1391,27 @@ JNIEXPORT jobject JNICALL Java_app_organicmaps_sdk_Framework_nativeGetRouteFollo
   return CreateRoutingInfo(env, info, rm);
 }
 
+JNIEXPORT jfloatArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetGuidePoints(JNIEnv * env, jclass)
+{
+  std::vector<m2::PointD> points;
+  size_t const turnIdx = frm()->GetRoutingManager().GetGuidePoints(points);
+  if (points.empty())
+    return nullptr;
+
+  std::vector<jfloat> res;
+  res.reserve(points.size() * 2 + 1);
+  res.push_back(static_cast<jfloat>(turnIdx));
+  for (auto const & point : points)
+  {
+    m2::PointD const pixel = frm()->GtoP3d(point);
+    res.push_back(static_cast<jfloat>(pixel.x));
+    res.push_back(static_cast<jfloat>(pixel.y));
+  }
+  jfloatArray jRes = env->NewFloatArray(static_cast<jsize>(res.size()));
+  env->SetFloatArrayRegion(jRes, 0, static_cast<jsize>(res.size()), res.data());
+  return jRes;
+}
+
 JNIEXPORT jdouble JNICALL Java_app_organicmaps_sdk_Framework_nativeGetRoadSpeedLimit(JNIEnv *, jclass, jdouble lat,
                                                                                     jdouble lon, jdouble bearingDeg)
 {

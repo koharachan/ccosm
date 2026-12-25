@@ -1,5 +1,6 @@
 #pragma once
 
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/road_shields_parser.hpp"
 
 #include <string>
@@ -24,5 +25,6 @@ struct RoadInfo
   std::string m_destinationRef;  // Number of the road the exit leads to, e.g. "US 101 South".
   std::string m_destination;     // E.g. "San Jose; San Francisco International Airport".
   bool m_isLink = false;         // True when the next segment is a link (ramp).
+  ftypes::HighwayClass m_highwayClass = ftypes::HighwayClass::Undefined;
 };
 }  // namespace routing

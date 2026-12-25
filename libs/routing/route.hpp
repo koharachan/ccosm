@@ -584,6 +584,10 @@ public:
   void GetClosestStreetNameAfterIdx(size_t segIdx, RouteSegment::RoadNameInfo & roadNameInfo) const;
 
   /// \brief Returns name info of a street where the user rides at this moment.
+  /// Gets the part of the route from the current position to a bit after the nearest turn.
+  /// @return Index of the turn in |points|.
+  size_t GetGuidePoints(std::vector<m2::PointD> & points) const;
+
   void GetCurrentStreetName(RouteSegment::RoadNameInfo & roadNameInfo) const;
 
   /// \brief Returns current speed limit
