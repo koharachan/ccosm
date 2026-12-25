@@ -63,6 +63,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   @NonNull
   private final GuideBandView mGuideBand;
   @NonNull
+  private final View mPredictedLane;
+  @NonNull
   private final SpeedLimitView mSpeedLimit;
   @NonNull
   private final CurrentSpeedView mCurrentSpeed;
@@ -118,6 +120,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mSignView = topFrame.findViewById(R.id.direction_sign);
     mGuideBand = topFrame.findViewById(R.id.guide_band);
     mGuideBand.setSignView(mSignView);
+    mPredictedLane = topFrame.findViewById(R.id.lane_predicted);
 
     mSpeedLimit = topFrame.findViewById(R.id.nav_speed_limit);
     mCurrentSpeed = topFrame.findViewById(R.id.nav_current_speed);
@@ -204,6 +207,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     final DirectionSign sign = Router.get() == Router.Vehicle ? DirectionSign.from(info) : null;
     mSignView.setSign(sign, info.lanes, info.distToTurn.toString(mFrame.getContext()), info.nextCarDirection);
     UiUtils.visibleIf(sign == null, mNextTurnContainer);
+    UiUtils.showIf(Framework.nativeIsLaneViewVisible(), mPredictedLane);
     UiUtils.showIf(sign != null && sign.showBand(), mGuideBand);
     if (sign != null)
       UiUtils.hide(mLanesView);

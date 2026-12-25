@@ -16,6 +16,7 @@
 #include "storage/storage_defines.hpp"
 
 #include "drape_frontend/drape_engine_safe_ptr.hpp"
+#include "drape_frontend/lane_geometry.hpp"
 
 #include "drape/drape_global.hpp"
 #include "drape/pointers.hpp"
@@ -202,7 +203,12 @@ public:
   void FollowRoute();
   void CloseRouting(bool removeRoutePoints);
   void GetRouteFollowingInfo(routing::FollowingInfo & info) const;
-  size_t GetGuidePoints(std::vector<m2::PointD> & points) const { return m_routingSession.GetGuidePoints(points); }
+  size_t GetGuidePoints(std::vector<m2::PointD> & points) const;
+
+  /// Lanes of the road are shown during the heading-up car navigation.
+  static bool IsLaneViewEnabled();
+  void SetLaneViewEnabled(bool enabled);
+  bool IsLaneViewVisible() const;
 
   // Speed limit of the road nearest to the position, matched against |bearingDeg|.
   // @returns m/s, 0 for "no limit" (maxspeed=none), -1 if unknown.
@@ -454,6 +460,17 @@ private:
   extrapolation::Extrapolator m_extrapolator;
 
   std::vector<dp::DrapeID> m_drapeSubroutes;
+
+  void UpdateLaneRoad(routing::RouteBase const & route);
+  void RemoveLaneRoad();
+  bool IsLeftHandTraffic(m2::PointD const & point) const;
+
+  mutable std::mutex m_laneRoadMutex;
+  std::shared_ptr<df::LaneRoad const> m_laneRoad;
+  std::unique_ptr<df::LaneGeometry> m_laneGeometry;
+  /// Lanes from the server for the segments of the last online route.
+  std::vector<routing::RouteSegment::RoadLanes> m_onlineLanes;
+  size_t m_onlineLanesRoute = 0;
   std::vector<dp::DrapeID> m_drapeAlternatives;
   mutable std::mutex m_drapeSubroutesMutex;
 

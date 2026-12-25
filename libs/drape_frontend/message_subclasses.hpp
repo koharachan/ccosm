@@ -8,6 +8,7 @@
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/gui/layer_render.hpp"
 #include "drape_frontend/gui/skin.hpp"
+#include "drape_frontend/lane_geometry.hpp"
 #include "drape_frontend/message.hpp"
 #include "drape_frontend/my_position.hpp"
 #include "drape_frontend/my_position_controller.hpp"
@@ -832,6 +833,19 @@ class DeactivateRouteFollowingMessage : public Message
 {
 public:
   Type GetType() const override { return Type::DeactivateRouteFollowing; }
+};
+
+class SetLaneRoadMessage : public Message
+{
+public:
+  explicit SetLaneRoadMessage(std::shared_ptr<LaneRoad const> && road) : m_road(std::move(road)) {}
+
+  Type GetType() const override { return Type::SetLaneRoad; }
+
+  std::shared_ptr<LaneRoad const> const & GetRoad() const { return m_road; }
+
+private:
+  std::shared_ptr<LaneRoad const> m_road;
 };
 
 class Allow3dModeMessage : public Message

@@ -200,6 +200,8 @@ public:
   void FollowRoute(int preferredZoomLevel, int preferredZoomLevel3d, bool enableAutoZoom, bool isArrowGlued,
                    bool allowRouteRotation);
   void DeactivateRouteFollowing();
+  /// Shows lanes of the road during the heading-up navigation, nullptr turns it off.
+  void SetLaneRoad(std::shared_ptr<LaneRoad const> road);
   void SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible);
   dp::DrapeID AddRoutePreviewSegment(m2::PointD const & startPt, m2::PointD const & finishPt);
   void RemoveRoutePreviewSegment(dp::DrapeID segmentId);

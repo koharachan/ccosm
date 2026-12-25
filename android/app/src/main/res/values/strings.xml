@@ -1110,6 +1110,10 @@
     <string name="sign_exit">Exit %1$s</string>
     <!-- Before the arrow of the turn after the next one -->
     <string name="sign_then">Then</string>
+    <string name="lane_view_title">Lane-level view</string>
+    <string name="lane_view_summary">Driving with the heading up. The lane of the car is a prediction</string>
+    <!-- Shown on the map while the lane of the car is guessed -->
+    <string name="lane_predicted">Predicted lane</string>
     <string name="route_ascent">Ascent: %1$s</string>
     <string name="arrival_today">Arrive at %1$s</string>
     <string name="arrival_tomorrow">Arrive tomorrow at %1$s</string>

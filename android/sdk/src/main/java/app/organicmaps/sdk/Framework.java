@@ -314,6 +314,13 @@ public class Framework
 
   public static native void nativeSetAutoZoomEnabled(boolean enabled);
 
+  public static native boolean nativeGetLaneViewEnabled();
+
+  public static native void nativeSetLaneViewEnabled(boolean enabled);
+
+  /// @return true if lanes of the road are shown on the map. The position on a lane is a prediction.
+  public static native boolean nativeIsLaneViewVisible();
+
   public static native void nativeSetTransitSchemeEnabled(boolean enabled);
 
   public static native void nativeSaveSettingSchemeEnabled(boolean enabled);

@@ -143,6 +143,9 @@ public:
   void DeactivateRouting();
 
   void EnablePerspectiveInRouting(bool enablePerspective);
+  /// Shows a small part of the road, so its lanes are visible.
+  void SetLaneView(bool enabled) { m_isLaneView = enabled; }
+  bool IsPositionObsolete() const { return m_positionIsObsolete; }
   void EnableAutoZoomInRouting(bool enableAutoZoom);
 
   void StopLocationFollow();
@@ -160,7 +163,7 @@ public:
   void OnCompassUpdate(location::CompassInfo const & info, ScreenBase const & screen);
 
   void Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
-              int zoomLevel, FrameValues const & frameValues);
+              int zoomLevel, FrameValues const & frameValues, bool renderShape);
 
   bool IsArrowRotationAvailable() const { return m_isArrowDirectionAssigned; }
   bool IsRouteRotationAvailable() const { return m_isRouteDirectionAssigned; }
@@ -261,6 +264,7 @@ private:
   bool m_isCompassAvailable;
 
   bool m_positionIsObsolete;
+  bool m_isLaneView = false;
   bool m_needBlockAutoZoom;
 
   uint64_t m_routingNotFollowNotifyId;

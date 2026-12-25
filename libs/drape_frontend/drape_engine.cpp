@@ -657,6 +657,12 @@ void DrapeEngine::DeactivateRouteFollowing()
                                   MessagePriority::Normal);
 }
 
+void DrapeEngine::SetLaneRoad(std::shared_ptr<LaneRoad const> road)
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<SetLaneRoadMessage>(std::move(road)),
+                                  MessagePriority::Normal);
+}
+
 void DrapeEngine::SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible)
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,

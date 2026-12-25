@@ -39,6 +39,7 @@
   <string name="pref_osm_trace_upload" translatable="false">OsmTraceUpload</string>
   <string name="pref_osm_trace_visibility" translatable="false">OsmTraceVisibility</string>
   <string name="pref_osm_trace_retry" translatable="false">OsmTraceRetry</string>
+  <string name="pref_lane_view" translatable="false">LaneView</string>
   <string name="pref_auto_zoom" translatable="false">AutoZoom</string>
   <string name="pref_font_scale_factor" translatable="false">FontScaleFactor</string>
   <string name="pref_use_mobile_data" translatable="false">UseMobileData</string>

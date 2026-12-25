@@ -33,6 +33,7 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
     initMeasureUnitsPrefsCallbacks();
     initPerspectivePrefsCallbacks();
     initAutoZoomPrefsCallbacks();
+    initLaneViewPrefsCallbacks();
     initAndroidAutoSupportPrefsCallback();
     initAutoRerouteCallback();
   }
@@ -121,6 +122,16 @@ public class NavigationSettingsFragment extends BaseXmlSettingsFragment
     pref.setChecked(autozoomEnabled);
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
       Framework.nativeSetAutoZoomEnabled((boolean) newValue);
+      return true;
+    });
+  }
+
+  private void initLaneViewPrefsCallbacks()
+  {
+    final TwoStatePreference pref = getPreference(getString(R.string.pref_lane_view));
+    pref.setChecked(Framework.nativeGetLaneViewEnabled());
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      Framework.nativeSetLaneViewEnabled((boolean) newValue);
       return true;
     });
   }

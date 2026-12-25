@@ -160,6 +160,22 @@
     app:barrierDirection="end"
     app:constraint_referenced_ids="nav_next_turn_container,direction_sign" />
 
+  <com.google.android.material.textview.MaterialTextView
+    android:id="@+id/lane_predicted"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_margin="@dimen/margin_half"
+    android:paddingHorizontal="8dp"
+    android:paddingVertical="3dp"
+    android:background="@drawable/bg_lane_predicted"
+    android:text="@string/lane_predicted"
+    android:textColor="@android:color/white"
+    android:textSize="13sp"
+    android:visibility="gone"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/street_frame"
+    tools:visibility="visible" />
+
   <app.organicmaps.widget.CurrentSpeedView
       android:id="@+id/nav_current_speed"
       style="@style/MwmWidget.CurrentSpeed"

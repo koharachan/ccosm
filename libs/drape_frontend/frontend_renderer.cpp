@@ -224,6 +224,7 @@ FrontendRenderer::FrontendRenderer(Params && params)
                               MessagePriority::Normal);
   });
 
+  m_laneView = make_unique_dp<LaneView>();
   m_routeRenderer = make_unique_dp<RouteRenderer>([this](uint32_t pointsCount, uint8_t subID)
   {
     m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
@@ -667,6 +668,14 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     m_postprocessRenderer->OnChangedRouteFollowingMode(m_context, false /* active */);
     if (m_enablePerspectiveInNavigation)
       DisablePerspective();
+    break;
+  }
+
+  case Message::Type::SetLaneRoad:
+  {
+    ref_ptr<SetLaneRoadMessage> const msg = message;
+    m_laneView->SetRoad(msg->GetRoad());
+    m_myPositionController->SetLaneView(m_laneView->HasRoad());
     break;
   }
 
@@ -1508,6 +1517,7 @@ void FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     m_context->ApplyFramebuffer("Static frame");
     m_viewport.Apply(m_context);
 
+    UpdateLaneView(modelView);
     Render2dLayer(modelView);
     RenderUserMarksLayer(modelView, DepthLayer::UserLineLayer);
 
@@ -1517,9 +1527,12 @@ void FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     if (m_buildingsFramebuffer->IsSupported() && !m_routeRenderer->IsRulerRoute())
     {
       RenderTrafficLayer(modelView);
-      if (!hasTransitRouteData)
+      if (!hasTransitRouteData && !m_isLaneViewActive)
         RenderRouteLayer(modelView);
       Render3dLayer(modelView);
+      // High buildings shouldn't hide lanes on large scales.
+      if (!hasTransitRouteData && m_isLaneViewActive)
+        RenderRouteLayer(modelView);
     }
     else
     {
@@ -1593,8 +1606,13 @@ void FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
       clearBits |= dp::ClearBits::StencilBit;
     m_context->Clear(clearBits, dp::kClearBitsStoreAll);
 
-    m_myPositionController->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(),
-                                   m_frameValues);
+    m_myPositionController->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues,
+                                   !m_isLaneViewActive /* renderShape */);
+    if (m_isLaneViewActive)
+    {
+      m_laneView->RenderCar(m_context, make_ref(m_gpuProgramManager), modelView, m_frameValues,
+                            m_myPositionController->IsPositionObsolete());
+    }
   }
 
   if (m_guiRenderer && !m_screenshotMode)
@@ -1649,9 +1667,9 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
-    float constexpr kOpacity = 0.7f;
+    float const opacity = m_isLaneViewActive ? 0.88f : 0.7f;
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
-                                        kOpacity);
+                                        opacity);
   }
   else
   {
@@ -1746,6 +1764,18 @@ void FrontendRenderer::RenderTransitBackground()
                                      false /* invertV */);
 }
 
+void FrontendRenderer::UpdateLaneView(ScreenBase const & modelView)
+{
+  // Lanes are too thin on small scales.
+  double constexpr kMinLaneWidthDp = 6.0;
+  m_isLaneViewActive =
+      m_laneView->HasRoad() && m_myPositionController->IsRouteFollowingActive() &&
+      m_laneView->UpdatePosition(m_myPositionController->GetDrawablePosition()).has_value() &&
+      m_laneView->GetLaneWidth() / modelView.GetScale() > kMinLaneWidthDp * VisualParams::Instance().GetVisualScale();
+  m_laneView->SetVisible(m_isLaneViewActive);
+  RefreshZScale(modelView);
+}
+
 void FrontendRenderer::RenderRouteLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] RenderRouteLayer");
@@ -1759,6 +1789,11 @@ void FrontendRenderer::RenderRouteLayer(ScreenBase const & modelView)
     CHECK(m_context != nullptr, ());
     DEBUG_LABEL(m_context, "Route Layer");
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
+    if (m_isLaneViewActive)
+    {
+      m_laneView->Render(m_context, make_ref(m_gpuProgramManager), modelView, m_frameValues);
+      return;
+    }
     m_routeRenderer->RenderRoute(m_context, make_ref(m_gpuProgramManager), modelView,
                                  m_trafficRenderer->HasRenderData(), m_frameValues);
   }
@@ -2065,7 +2100,9 @@ void FrontendRenderer::RefreshProjection(ScreenBase const & screen)
 
 void FrontendRenderer::RefreshZScale(ScreenBase const & screen)
 {
-  m_frameValues.m_zScale = static_cast<float>(screen.GetZScale());
+  // High buildings take the whole screen on large scales.
+  double constexpr kLaneViewHeightFactor = 0.55;
+  m_frameValues.m_zScale = static_cast<float>(screen.GetZScale() * (m_isLaneViewActive ? kLaneViewHeightFactor : 1.0));
 }
 
 void FrontendRenderer::RefreshPivotTransform(ScreenBase const & screen)
@@ -2470,6 +2507,7 @@ void FrontendRenderer::OnContextDestroy()
 
   m_myPositionController->ResetRenderShape();
   m_routeRenderer->ClearContextDependentResources();
+  m_laneView->ClearContextDependentResources();
   m_gpsTrackRenderer->ClearRenderData();
   m_trafficRenderer->ClearContextDependentResources();
   m_drapeApiRenderer->Clear();

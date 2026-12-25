@@ -4,6 +4,7 @@
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/gui/skin.hpp"
+#include "drape_frontend/lane_view.hpp"
 #include "drape_frontend/my_position_controller.hpp"
 #include "drape_frontend/overlays_tracker.hpp"
 #include "drape_frontend/postprocess_renderer.hpp"
@@ -216,6 +217,7 @@ private:
   void RenderTransitSchemeLayer(ScreenBase const & modelView);
   void RenderTrafficLayer(ScreenBase const & modelView);
   void RenderRouteLayer(ScreenBase const & modelView);
+  void UpdateLaneView(ScreenBase const & modelView);
   void RenderTransitBackground();
   void RenderEmptyFrame();
 
@@ -346,6 +348,8 @@ private:
   std::optional<SelectionTrackInfo> m_selectionTrackInfo;
 
   drape_ptr<RouteRenderer> m_routeRenderer;
+  drape_ptr<LaneView> m_laneView;
+  bool m_isLaneViewActive = false;
   drape_ptr<TrafficRenderer> m_trafficRenderer;
   drape_ptr<TransitSchemeRenderer> m_transitSchemeRenderer;
   drape_ptr<dp::Framebuffer> m_buildingsFramebuffer;

@@ -1034,6 +1034,9 @@
     <string name="route_traffic_lights">紅綠燈：%1$d</string>
     <string name="sign_exit">出口 %1$s</string>
     <string name="sign_then">隨後</string>
+    <string name="lane_view_title">車道級導航</string>
+    <string name="lane_view_summary">駕車且車頭朝上時顯示，所在車道為預測</string>
+    <string name="lane_predicted">預測車道</string>
     <string name="route_ascent">爬升：%1$s</string>
     <string name="arrival_today">%1$s到達</string>
     <string name="arrival_tomorrow">明天%1$s到達</string>

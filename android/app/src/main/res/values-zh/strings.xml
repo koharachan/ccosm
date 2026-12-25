@@ -1023,6 +1023,9 @@
     <string name="route_traffic_lights">红绿灯：%1$d</string>
     <string name="sign_exit">出口 %1$s</string>
     <string name="sign_then">随后</string>
+    <string name="lane_view_title">车道级导航</string>
+    <string name="lane_view_summary">驾车且车头朝上时显示，所在车道为预测</string>
+    <string name="lane_predicted">预测车道</string>
     <string name="route_ascent">爬升：%1$s</string>
     <string name="arrival_today">%1$s到达</string>
     <string name="arrival_tomorrow">明天%1$s到达</string>

@@ -100,6 +100,10 @@ set(SRC
   gui/shape.hpp
   gui/skin.cpp
   gui/skin.hpp
+  lane_geometry.cpp
+  lane_geometry.hpp
+  lane_view.cpp
+  lane_view.hpp
   kinetic_scroller.cpp
   kinetic_scroller.hpp
   line_shape.cpp

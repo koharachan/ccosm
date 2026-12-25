@@ -1833,6 +1833,21 @@ JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsUsingVehic
   return static_cast<jboolean>(frm()->IsUsingVehicleStyle());
 }
 
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeGetLaneViewEnabled(JNIEnv *, jclass)
+{
+  return RoutingManager::IsLaneViewEnabled();
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetLaneViewEnabled(JNIEnv *, jclass, jboolean enabled)
+{
+  frm()->GetRoutingManager().SetLaneViewEnabled(static_cast<bool>(enabled));
+}
+
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsLaneViewVisible(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().IsLaneViewVisible();
+}
+
 JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeGetAutoZoomEnabled(JNIEnv *, jclass)
 {
   return frm()->LoadAutoZoom();
