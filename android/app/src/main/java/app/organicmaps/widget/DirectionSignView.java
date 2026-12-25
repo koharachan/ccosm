@@ -27,6 +27,7 @@ import app.organicmaps.routing.DirectionSign;
 import app.organicmaps.sdk.routing.CarDirection;
 import app.organicmaps.sdk.routing.LaneInfo;
 import app.organicmaps.sdk.routing.LaneWay;
+import java.util.Arrays;
 import java.util.Objects;
 
 /// A road sign like the ones above Chinese roads with lanes under it. It becomes bigger when the turn is closer.
@@ -72,6 +73,8 @@ public class DirectionSignView extends View
   private LaneInfo[] mLanes = new LaneInfo[0];
   private String mDistance = "";
   @Nullable
+  private CarDirection mNextDirection;
+  @Nullable
   private Drawable mNextTurn;
   @Nullable
   private Drawable mArrow;
@@ -96,6 +99,12 @@ public class DirectionSignView extends View
   public void setSign(@Nullable DirectionSign sign, @Nullable LaneInfo[] lanes, @NonNull String distance,
                       @NonNull CarDirection nextDirection)
   {
+    final LaneInfo[] newLanes = lanes == null ? new LaneInfo[0] : lanes;
+    // It is called for every event of the compass, but the content is rarely changed.
+    if (sign != null && sign.equals(mSign) && distance.equals(mDistance) && nextDirection == mNextDirection
+        && isSameLanes(mLanes, newLanes))
+      return;
+
     final boolean wasVisible = mSign != null;
     mSign = sign;
     if (sign == null)
@@ -107,7 +116,8 @@ public class DirectionSignView extends View
     }
 
     mDistance = distance;
-    mLanes = lanes == null ? new LaneInfo[0] : lanes;
+    mNextDirection = nextDirection;
+    mLanes = newLanes;
     mArrow = getIcon(sign.direction().getTurnRes());
     mNextTurn = nextDirection.containsNextTurn() ? getIcon(nextDirection.getTurnRes()) : null;
     mLaneArrows = new Drawable[mLanes.length];
@@ -128,6 +138,16 @@ public class DirectionSignView extends View
       animateScale(scale);
     requestLayout();
     invalidate();
+  }
+
+  private static boolean isSameLanes(@NonNull LaneInfo[] lhs, @NonNull LaneInfo[] rhs)
+  {
+    if (lhs.length != rhs.length)
+      return false;
+    for (int i = 0; i < lhs.length; ++i)
+      if (lhs[i].mActiveLaneWay != rhs[i].mActiveLaneWay || !Arrays.equals(lhs[i].mLaneWays, rhs[i].mLaneWays))
+        return false;
+    return true;
   }
 
   public boolean hasSign()
