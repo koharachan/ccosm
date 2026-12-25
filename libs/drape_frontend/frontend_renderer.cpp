@@ -535,11 +535,23 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     ref_ptr<FlushSubrouteMessage> msg = message;
     auto subrouteData = msg->AcceptRenderData();
 
+    auto const subrouteId = subrouteData->m_subrouteId;
     if (subrouteData->m_recacheId < 0)
+    {
       subrouteData->m_recacheId = m_lastRecacheRouteId;
+    }
+    else if (!m_droppedSubroutes.contains(subrouteId) &&
+             std::ranges::none_of(m_routeRenderer->GetSubroutes(),
+                                  [subrouteId](auto const & info) { return info.m_subrouteId == subrouteId; }))
+    {
+      // The subroute was removed while it was being rebuilt.
+      break;
+    }
 
     if (!CheckRouteRecaching(make_ref(subrouteData)))
       break;
+
+    m_droppedSubroutes.erase(subrouteId);
 
     m_routeRenderer->ClearObsoleteData(m_lastRecacheRouteId);
 
@@ -606,6 +618,15 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       m_routeRenderer->SetFollowingEnabled(false);
       m_routeRenderer->Clear();
       ++m_lastRecacheRouteId;
+      if (m_queuedRouteRemovals == 0)
+      {
+        m_droppedSubroutes.clear();
+      }
+      else if (--m_queuedRouteRemovals == 0)
+      {
+        // The dropped subroutes are newer than this message, see UpdateAll().
+        RebuildDroppedSubroutes();
+      }
       m_myPositionController->DeactivateRouting();
       m_postprocessRenderer->OnChangedRouteFollowingMode(m_context, false /* active */);
       if (m_enablePerspectiveInNavigation)
@@ -614,6 +635,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     else
     {
       m_routeRenderer->RemoveSubrouteData(msg->GetSegmentId());
+      m_droppedSubroutes.erase(msg->GetSegmentId());
     }
     break;
   }
@@ -1072,7 +1094,30 @@ void FrontendRenderer::UpdateAll()
   }
 
   // Delete all messages which can contain render states (and textures references inside).
-  auto f = [this]() { InstantMessageFilter([](ref_ptr<Message> msg) { return msg->ContainsRenderState(); }); };
+  // Subroutes which are not received yet must be built again, otherwise they are lost.
+  auto f = [this]()
+  {
+    size_t removalsCount = 0;
+    InstantMessageFilter([this, &removalsCount](ref_ptr<Message> msg)
+    {
+      if (msg->GetType() == Message::Type::FlushSubroute)
+      {
+        ref_ptr<FlushSubrouteMessage> subrouteMsg = msg;
+        auto const data = subrouteMsg->AcceptRenderData();
+        m_droppedSubroutes[data->m_subrouteId] = data->m_subroute;
+      }
+      else if (msg->GetType() == Message::Type::RemoveSubroute)
+      {
+        ref_ptr<RemoveSubrouteMessage> removeMsg = msg;
+        if (!removeMsg->NeedDeactivateFollowing())
+          m_droppedSubroutes.erase(removeMsg->GetSegmentId());
+        else if (++removalsCount > m_queuedRouteRemovals)
+          m_droppedSubroutes.clear();
+      }
+      return msg->ContainsRenderState();
+    });
+    m_queuedRouteRemovals = removalsCount;
+  };
 
   // Notify backend renderer and wait for completion.
   {
@@ -1093,6 +1138,16 @@ std::unique_ptr<threads::IRoutine> FrontendRenderer::CreateRoutine()
   return std::make_unique<Routine>(*this);
 }
 
+void FrontendRenderer::RebuildDroppedSubroutes()
+{
+  for (auto const & [id, subroute] : m_droppedSubroutes)
+  {
+    m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                              make_unique_dp<AddSubrouteMessage>(id, subroute, m_lastRecacheRouteId),
+                              MessagePriority::Normal);
+  }
+}
+
 void FrontendRenderer::UpdateContextDependentResources()
 {
   ++m_lastRecacheRouteId;
@@ -1101,7 +1156,9 @@ void FrontendRenderer::UpdateContextDependentResources()
   {
     auto msg = make_unique_dp<AddSubrouteMessage>(subroute.m_subrouteId, subroute.m_subroute, m_lastRecacheRouteId);
     m_commutator->PostMessage(ThreadsCommutator::ResourceUploadThread, std::move(msg), MessagePriority::Normal);
+    m_droppedSubroutes.erase(subroute.m_subrouteId);
   }
+  RebuildDroppedSubroutes();
 
   m_trafficRenderer->ClearContextDependentResources();
 

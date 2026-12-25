@@ -10,6 +10,7 @@
 #include "drape_frontend/render_group.hpp"
 #include "drape_frontend/render_state_extension.hpp"
 #include "drape_frontend/requested_tiles.hpp"
+#include "drape_frontend/route_shape.hpp"
 #include "drape_frontend/threads_commutator.hpp"
 #include "drape_frontend/tile_utils.hpp"
 #include "drape_frontend/user_event_stream.hpp"
@@ -40,6 +41,7 @@
 
 #include <array>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -273,6 +275,7 @@ private:
 
   void ReleaseResources();
   void UpdateContextDependentResources();
+  void RebuildDroppedSubroutes();
 
   template <class MessageT>
   void UpdateAll();
@@ -399,6 +402,10 @@ private:
   uint64_t m_maxUserMarksGeneration;
 
   int m_lastRecacheRouteId = 0;
+  // Subroutes whose render data was dropped on a map style change before it was received.
+  std::map<dp::DrapeID, SubrouteConstPtr> m_droppedSubroutes;
+  // Messages to remove the whole route which were in the queue at the last map style change.
+  size_t m_queuedRouteRemovals = 0;
 
   struct FollowRouteData
   {
