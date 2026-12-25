@@ -1,6 +1,7 @@
 project(routing_tests)
 
 set(SRC
+  lanes/lane_road_tests.cpp
   lanes/lanes_parser_tests.cpp
   lanes/lanes_recommendation_tests.cpp
   applying_traffic_test.cpp

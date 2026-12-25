@@ -233,11 +233,11 @@ lanes::LaneWay GetLaneWay(std::string_view way, bool leftHandTraffic)
   return None;
 }
 
-lanes::LanesInfo GetLanes(json_t const * step, bool leftHandTraffic)
+/// @return lanes of the road before the |intersection|.
+lanes::LanesInfo GetLanes(json_t const * intersection, bool leftHandTraffic)
 {
   lanes::LanesInfo res;
   bool hasRecommended = false;
-  json_t const * intersection = json_array_get(json_object_get(step, "intersections"), 0);
   ForEach(json_object_get(intersection, "lanes"), [&](json_t const * lane)
   {
     auto & info = res.emplace_back();
@@ -403,6 +403,7 @@ public:
                                 last.GetTimeFromBeginningSec());
     segment.SetSpeedLimit(last.GetSpeedLimit());
     segment.SetRoadTypes(last.GetRoadTypes());
+    segment.SetRoadLanes(last.GetRoadLanes());
     m_segments.back() = std::move(segment);
   }
 
@@ -445,13 +446,22 @@ void AddLeg(json_t const * leg, VehicleType vehicleType, RouteBuilder & builder)
 
   // Types of roads by index of the edge.
   std::vector<uint8_t> roadTypes(edges, 0);
+  std::vector<lanes::LanesInfo> arrows(edges);
+  size_t prevIntersection = 0;
   ForEach(steps, [&](json_t const * step)
   {
+    bool const leftHandTraffic = GetString(step, "driving_side") == "left";
     ForEach(json_object_get(step, "intersections"), [&](json_t const * intersection)
     {
       double const index = GetNumber(intersection, "geometry_index", -1.0);
       if (index >= 0.0 && index < edges)
         std::fill(roadTypes.begin() + static_cast<size_t>(index), roadTypes.end(), GetRoadTypes(intersection));
+      if (index >= prevIntersection && index <= edges)
+      {
+        std::fill(arrows.begin() + prevIntersection, arrows.begin() + static_cast<size_t>(index),
+                  GetLanes(intersection, leftHandTraffic));
+        prevIntersection = static_cast<size_t>(index);
+      }
     });
   });
 
@@ -467,7 +477,8 @@ void AddLeg(json_t const * leg, VehicleType vehicleType, RouteBuilder & builder)
     bool const leftHandTraffic = GetString(step, "driving_side") == "left";
     auto const direction = GetCarDirection(type, GetString(maneuver, "modifier"), leftHandTraffic);
     if (i > 0)
-      builder.SetTurn(direction, static_cast<uint32_t>(GetNumber(maneuver, "exit")), GetLanes(step, leftHandTraffic));
+      builder.SetTurn(direction, static_cast<uint32_t>(GetNumber(maneuver, "exit")),
+                      GetLanes(json_array_get(json_object_get(step, "intersections"), 0), leftHandTraffic));
 
     RouteSegment::RoadNameInfo name(GetRoadName(GetString(step, "name")), std::string(GetString(step, "ref")),
                                     std::string(GetString(step, "exits")), "" /* destinationRef */,
@@ -494,6 +505,17 @@ void AddLeg(json_t const * leg, VehicleType vehicleType, RouteBuilder & builder)
         if (hasMaxspeeds)
           segment->SetSpeedLimit(GetSpeedLimit(json_array_get(maxspeeds, edge)));
         segment->SetRoadTypes(RoutingOptions(roadTypes[edge], VehicleType::Car));
+        if (vehicleType == VehicleType::Car)
+        {
+          RouteSegment::RoadLanes roadLanes;
+          roadLanes.m_isRoad = true;
+          roadLanes.m_isLeftHandTraffic = GetString(step, "driving_side") == "left";
+          roadLanes.m_forward = static_cast<uint8_t>(arrows[edge].size());
+          roadLanes.m_isLink = name.m_isLink;
+          roadLanes.m_highwayClass = name.m_highwayClass;
+          roadLanes.m_arrows = std::move(arrows[edge]);
+          segment->SetRoadLanes(roadLanes);
+        }
       }
     }
   }
@@ -741,6 +763,74 @@ std::string MakeOsrmUrl(std::string const & url, Checkpoints const & checkpoints
          (alternatives > 0 ? strings::to_string(alternatives) : "false");
 }
 
+std::string MakeLanesRequest(std::vector<m2::PointD> const & points)
+{
+  std::string polyline;
+  int64_t prev[2] = {0, 0};
+  for (auto const & point : points)
+  {
+    auto const ll = mercator::ToLatLon(point);
+    int64_t const coords[2] = {std::llround(ll.m_lat * 1.0E6), std::llround(ll.m_lon * 1.0E6)};
+    for (size_t i = 0; i < 2; ++i)
+    {
+      int64_t const diff = coords[i] - prev[i];
+      auto value = static_cast<uint64_t>(diff) << 1;
+      if (diff < 0)
+        value = ~value;
+      for (; value >= 0x20; value >>= 5)
+        polyline += static_cast<char>((0x20 | (value & 0x1f)) + 63);
+      polyline += static_cast<char>(value + 63);
+      prev[i] = coords[i];
+    }
+  }
+
+  std::string escaped;
+  for (char const c : polyline)
+  {
+    if (c == '\\')
+      escaped += '\\';
+    escaped += c;
+  }
+  return "{\"encoded_polyline\":\"" + escaped +
+         R"(","shape_match":"edge_walk","costing":"auto","filters":{"action":"include","attributes":[)"
+         R"("edge.lane_count","edge.road_class","edge.use","edge.traversability",)"
+         R"("edge.begin_shape_index","edge.end_shape_index"]}})";
+}
+
+std::vector<RouteSegment::RoadLanes> ParseLanes(std::string const & json, size_t pointsCount)
+{
+  base::JSONPtr const root(json_loads(json.c_str(), 0, nullptr));
+  json_t const * edges = root ? json_object_get(root.get(), "edges") : nullptr;
+  if (pointsCount < 2 || json_array_size(edges) == 0)
+    return {};
+
+  std::vector<RouteSegment::RoadLanes> res(pointsCount - 1);
+  ForEach(edges, [&](json_t const * edge)
+  {
+    using enum ftypes::HighwayClass;
+    double const begin = GetNumber(edge, "begin_shape_index", -1.0);
+    double const end = GetNumber(edge, "end_shape_index", -1.0);
+    if (begin < 0.0 || end <= begin || end > res.size())
+      return;
+
+    RouteSegment::RoadLanes lanes;
+    lanes.m_isRoad = true;
+    lanes.m_forward = static_cast<uint8_t>(std::clamp(GetNumber(edge, "lane_count"), 0.0, 16.0));
+    lanes.m_isOneWay = GetString(edge, "traversability") != "both";
+    auto const use = GetString(edge, "use");
+    lanes.m_isLink = use == "ramp" || use == "turn_channel";
+    auto const roadClass = GetString(edge, "road_class");
+    lanes.m_highwayClass = roadClass == "motorway"  ? Motorway
+                         : roadClass == "trunk"     ? Trunk
+                         : roadClass == "primary"   ? Primary
+                         : roadClass == "secondary" ? Secondary
+                         : roadClass == "tertiary"  ? Tertiary
+                                                    : LivingStreet;
+    std::fill(res.begin() + static_cast<size_t>(begin), res.begin() + static_cast<size_t>(end), lanes);
+  });
+  return res;
+}
+
 std::vector<Route> ParseRoutes(std::string const & json, Checkpoints const & checkpoints, VehicleType vehicleType)
 {
   std::vector<Route> res;
@@ -843,5 +933,26 @@ RouterResultCode OnlineRouter::CalculateRoute(Checkpoints const & checkpoints, m
     AddAltitudes(url, delegate, result.m_routes);
 
   return delegate.IsCancelled() ? RouterResultCode::Cancelled : RouterResultCode::NoError;
+}
+
+// static
+std::vector<RouteSegment::RoadLanes> OnlineRouter::LoadLanes(std::vector<m2::PointD> const & points)
+{
+  // The public server doesn't accept longer requests.
+  size_t constexpr kMaxPoints = 16000;
+  std::string const url = GetUrl();
+  if (IsOsrm(url) || points.size() < 2 || points.size() > kMaxPoints)
+    return {};
+
+  RouterDelegate const delegate;
+  std::string response;
+  int const code =
+      Request(url + "/trace_attributes", online_router::MakeLanesRequest(points), kTimeoutSec, delegate, response);
+  if (code != 200)
+  {
+    LOG(LWARNING, ("Lanes of the route aren't loaded:", code));
+    return {};
+  }
+  return online_router::ParseLanes(response, points.size());
 }
 }  // namespace routing

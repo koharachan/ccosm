@@ -167,6 +167,25 @@ public:
     friend std::string DebugPrint(RoadNameInfo const & rni);
   };
 
+  /// Lanes of the road as far as the map knows them. It is filled for every segment of a car route.
+  struct RoadLanes
+  {
+    /// Number of lanes in the direction of the route and in the opposite one, 0 if it isn't known.
+    uint8_t m_forward = 0;
+    uint8_t m_backward = 0;
+    /// False for connections of roads with points of the route.
+    bool m_isRoad = false;
+    bool m_isOneWay = true;
+    /// It is known only for online routes.
+    bool m_isLeftHandTraffic = false;
+    bool m_isLink = false;
+    ftypes::HighwayClass m_highwayClass = ftypes::HighwayClass::Undefined;
+    /// Arrows on the lanes from left to right at the end of the road, empty if they aren't known.
+    turns::lanes::LanesInfo m_arrows;
+
+    bool operator==(RoadLanes const & rhs) const = default;
+  };
+
   /**
    * @brief Constructs a new `RouteSegment`.
    *
@@ -275,6 +294,9 @@ public:
 
   bool IsOnRoundabout() const { return m_onRoundabout; }
 
+  RoadLanes const & GetRoadLanes() const { return m_roadLanes; }
+  void SetRoadLanes(RoadLanes const & lanes) { m_roadLanes = lanes; }
+
 private:
   Segment m_segment;
 
@@ -316,6 +338,8 @@ private:
   std::vector<SpeedCamera> m_speedCameras;
 
   RoutingOptions m_roadTypes;
+
+  RoadLanes m_roadLanes;
 };
 
 /// \brief Holds route geometry, segments, and metadata needed to display a route on the map.

@@ -350,10 +350,22 @@ void DirectionsEngine::MakeTurnAnnotation(IndexRoadGraph::EdgeVector const & rou
 
     auto rni = loadedSegment.m_roadNameInfo;
 
+    RouteSegment::RoadLanes roadLanes;
+    if (m_vehicleType == VehicleType::Car)
+    {
+      roadLanes.m_isRoad = true;
+      roadLanes.m_forward = static_cast<uint8_t>(loadedSegment.m_lanes.size());
+      roadLanes.m_isOneWay = loadedSegment.m_isOneWay || loadedSegment.m_onRoundabout;
+      roadLanes.m_isLink = loadedSegment.m_isLink;
+      roadLanes.m_highwayClass = loadedSegment.m_highwayClass;
+      roadLanes.m_arrows = loadedSegment.m_lanes;
+    }
+
     for (size_t i = 0; i < loadedSegment.m_segments.size() - 1; ++i)
     {
       auto const & junction = loadedSegment.m_path[i + 1];
       routeSegments.emplace_back(loadedSegment.m_segments[i], TurnItem(), junction, rni, loadedSegment.m_onRoundabout);
+      routeSegments.back().SetRoadLanes(roadLanes);
       if (i == 0)
         rni = {"", "", "", "", "", loadedSegment.m_isLink};
     }
@@ -371,6 +383,7 @@ void DirectionsEngine::MakeTurnAnnotation(IndexRoadGraph::EdgeVector const & rou
 
     routeSegments.emplace_back(loadedSegment.m_segments.back(), turnItem, loadedSegment.m_path.back(),
                                rni, loadedSegment.m_onRoundabout);
+    routeSegments.back().SetRoadLanes(roadLanes);
   }
 
   // ASSERT_EQUAL(routeSegments.front().GetJunction(), result.GetStartPoint(), ());

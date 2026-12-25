@@ -190,4 +190,25 @@ UNIT_TEST(OnlineRouter_ParseSigns)
     TEST_ALMOST_EQUAL_ABS(mercator::DistanceOnEarth(points[turnIdx], points.back()), 60.0, 1.0, ());
   }
 }
+UNIT_TEST(OnlineRouter_Lanes)
+{
+  std::vector<m2::PointD> const points = {mercator::FromLatLon(0.0, 0.0), mercator::FromLatLon(0.001, 0.0),
+                                          mercator::FromLatLon(0.001, -0.001)};
+  std::string const request = MakeLanesRequest(points);
+  TEST(request.find("\"" + EscapeJson(Encode({{0, 0}, {1000, 0}, {1000, -1000}})) + "\"") != std::string::npos,
+       (request));
+
+  auto const lanes = ParseLanes(R"({"edges":[
+    {"lane_count":3,"traversability":"forward","use":"ramp","road_class":"trunk","begin_shape_index":0,"end_shape_index":1},
+    {"lane_count":2,"traversability":"both","use":"road","road_class":"primary","begin_shape_index":1,"end_shape_index":2},
+    {"lane_count":9,"begin_shape_index":2,"end_shape_index":7}]})",
+                                points.size());
+  TEST_EQUAL(lanes.size(), 2, ());
+  TEST_EQUAL(lanes[0].m_forward, 3, ());
+  TEST(lanes[0].m_isOneWay && lanes[0].m_isLink, ());
+  TEST_EQUAL(lanes[1].m_forward, 2, ());
+  TEST(!lanes[1].m_isOneWay && !lanes[1].m_isLink, ());
+  TEST(lanes[1].m_highwayClass == ftypes::HighwayClass::Primary, ());
+  TEST(ParseLanes("{}", 3).empty() && ParseLanes("error", 3).empty(), ());
+}
 }  // namespace online_router_tests

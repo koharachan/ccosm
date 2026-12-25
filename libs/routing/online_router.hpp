@@ -41,6 +41,11 @@ public:
     return false;
   }
 
+  /// Asks the server about lanes of the route through |points|. It waits for the answer, so don't call it on the UI
+  /// thread.
+  /// @return lanes for each part between two points or an empty array if they aren't known.
+  static std::vector<RouteSegment::RoadLanes> LoadLanes(std::vector<m2::PointD> const & points);
+
 private:
   VehicleType const m_vehicleType;
 };
@@ -55,6 +60,10 @@ std::string MakeOsrmUrl(std::string const & url, Checkpoints const & checkpoints
 
 /// @return an empty array if there are no correct routes in |json|.
 std::vector<Route> ParseRoutes(std::string const & json, Checkpoints const & checkpoints, VehicleType vehicleType);
+
+/// @param points not empty geometry of a route returned by Valhalla.
+std::string MakeLanesRequest(std::vector<m2::PointD> const & points);
+std::vector<RouteSegment::RoadLanes> ParseLanes(std::string const & json, size_t pointsCount);
 
 /// Decodes a polyline with 6 digits after the decimal point to mercator points.
 std::vector<m2::PointD> DecodePolyline(std::string const & encoded);
