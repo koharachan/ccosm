@@ -323,6 +323,12 @@ public class Framework
 
   public static native boolean nativeIsOnlineMapEnabled();
 
+  /// @param url root of a Valhalla server or an OSRM url with "/route/v1", empty string returns the default server.
+  public static native void nativeSetOnlineRouterUrl(@NonNull String url);
+
+  @NonNull
+  public static native String nativeGetOnlineRouterUrl();
+
   public static native void nativeSetOnlineMapUrl(@NonNull String url);
 
   @NonNull

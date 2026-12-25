@@ -1068,7 +1068,9 @@ void RoutingManager::UpdateRouteSummaries(RoutesResult const & result)
     {
       vector<pair<m2::PointD, FeatureID>> trafficLights;
       CollectTrafficLights(route.GetRouteSegments(), route.GetSubrouteAttrs(0).GetStart().GetPoint(), trafficLights);
-      summary.m_trafficLights = static_cast<uint32_t>(trafficLights.size());
+      // Online routers don't return traffic lights.
+      bool const isOnline = route.GetRouteSegments().front().GetSegment().GetMwmId() == kFakeNumMwmId;
+      summary.m_trafficLights = isOnline ? -1 : static_cast<int>(trafficLights.size());
     }
     if (summary.m_hasAscent)
     {

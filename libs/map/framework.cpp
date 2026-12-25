@@ -1463,6 +1463,69 @@ void Framework::ShowSearchResult(search::Result const & res, bool animation)
   SelectSearchResult(res, animation);
 }
 
+void Framework::ShowOnlinePlace(OnlinePlace const & place, bool moveMap)
+{
+  auto const pt = mercator::FromLatLon(place.m_latLon);
+  if (moveMap)
+  {
+    GetSearchAPI().CancelAllSearches();
+    StopLocationFollow();
+  }
+
+  place_page::BuildInfo buildInfo;
+  buildInfo.m_source = place_page::BuildInfo::Source::Search;
+  buildInfo.m_match = place_page::BuildInfo::Match::Nothing;
+  buildInfo.m_mercator = pt;
+  buildInfo.m_needAnimationOnSelection = false;
+
+  place_page::Info info;
+  info.SetBuildInfo(buildInfo);
+  info.SetOnlinePlace(place.m_name, place.m_address, place.m_tags);
+  info.SetCanEditOrAdd(CanEditMapForPosition(pt));
+  info.SetMercator(pt);
+  info.SetSelectedObject(df::SelectionShape::OBJECT_POI);
+  GetBookmarkManager().SelectionMark().SetPtOrg(pt);
+  SetPlacePageLocation(info);
+  m_currentPlacePageInfo = std::move(info);
+
+  if (moveMap && m_drapeEngine)
+  {
+    m_drapeEngine->SetModelViewCenter(pt, GetFeatureViewportScale(m_currentPlacePageInfo->GetTypes()),
+                                      true /* isAnim */, true /* trackVisibleViewport */);
+  }
+  ActivateMapSelection();
+}
+
+void Framework::SetOnlineSearchResults(std::vector<OnlinePlace> const & places)
+{
+  auto editSession = GetBookmarkManager().GetEditSession();
+  editSession.ClearGroup(UserMark::Type::SEARCH);
+  editSession.SetIsVisible(UserMark::Type::SEARCH, true);
+
+  m2::RectD rect;
+  for (auto const & place : places)
+  {
+    auto const pt = mercator::FromLatLon(place.m_latLon);
+    rect.Add(pt);
+    auto * mark = editSession.CreateUserMark<SearchMarkPoint>(pt);
+    mark->SetMatchedName(place.m_name);
+    if (!place.m_tags.empty())
+    {
+      auto const & [key, value] = place.m_tags.front();
+      if (uint32_t const type = classif().GetTypeByPathSafe({key, value}); type != IndexAndTypeMapping::INVALID_TYPE)
+        mark->SetFromType(type);
+    }
+  }
+
+  if (places.empty())
+    return;
+  if (auto const viewport = GetCurrentViewport(); !viewport.IsIntersect(rect))
+  {
+    StopLocationFollow();
+    ShowRect(rect, -1 /* maxScale */, true /* animation */);
+  }
+}
+
 void Framework::UpdateViewport(search::Results const & results)
 {
   // Setup viewport according to results.
@@ -2344,9 +2407,28 @@ place_page::Info Framework::BuildPlacePageInfo(place_page::BuildInfo const & bui
   }
 
   FeatureID selectedFeature = buildInfo.m_featureId;
-  // There are no details in vector tiles.
   if (m_onlineMap.IsOnlineFeature(selectedFeature))
-    selectedFeature = {};
+  {
+    // Downloaded maps have more details than vector tiles.
+    FeatureID onlineFeature;
+    std::swap(onlineFeature, selectedFeature);
+    if (!GetFeatureAtPoint(buildInfo.m_mercator).IsValid())
+    {
+      m_onlineMap.ReadFeatures({onlineFeature}, [&](FeatureType & ft)
+      {
+        outInfo.SetFromOnlineFeature(ft);
+        outInfo.SetCanEditOrAdd(CanEditMapForPosition(buildInfo.m_mercator));
+        outInfo.SetMercator(ft.GetGeomType() == feature::GeomType::Point ? ft.GetCenter() : buildInfo.m_mercator);
+        outInfo.SetSelectedObject(df::SelectionShape::OBJECT_POI);
+        GetBookmarkManager().SelectionMark().SetPtOrg(outInfo.GetMercator());
+      });
+      if (outInfo.GetSelectedObject() == df::SelectionShape::OBJECT_POI)
+      {
+        SetPlacePageLocation(outInfo);
+        return outInfo;
+      }
+    }
+  }
   auto const isFeatureMatchingEnabled = buildInfo.IsFeatureMatchingEnabled();
 
   // Using VisualParams inside FindTrackInTapPosition/GetDefaultTapRect requires drapeEngine.

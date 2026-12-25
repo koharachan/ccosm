@@ -19,9 +19,6 @@ public final class TraceSettings
   private static final String KEY_SCOPE_REQUESTED = "scope_requested";
   private static final String KEY_SCOPE_GRANTED = "scope_granted";
 
-  private static final String SCOPE_PARAM = "scope";
-  private static final String WRITE_GPX = "write_gpx";
-
   private TraceSettings() {}
 
   @NonNull
@@ -62,22 +59,11 @@ public final class TraceSettings
     prefs(context).edit().putString(KEY_VISIBILITY, visibility).apply();
   }
 
-  /** Ordinary logins don't ask for the permission to upload traces. */
   @NonNull
   public static Uri getLoginUri(@NonNull Context context, boolean withTraceUpload)
   {
     prefs(context).edit().putBoolean(KEY_SCOPE_REQUESTED, withTraceUpload).apply();
-    final Uri uri = Uri.parse(OsmOAuth.nativeGetOAuth2Url());
-    if (!withTraceUpload)
-      return uri;
-
-    final Uri.Builder builder = uri.buildUpon().clearQuery();
-    for (String name : uri.getQueryParameterNames())
-    {
-      final String value = uri.getQueryParameter(name);
-      builder.appendQueryParameter(name, name.equals(SCOPE_PARAM) ? value + " " + WRITE_GPX : value);
-    }
-    return builder.build();
+    return Uri.parse(OsmOAuth.nativeGetOAuth2Url());
   }
 
   /** Turns the upload on if the login was started for it. */
@@ -85,7 +71,7 @@ public final class TraceSettings
   {
     final boolean requested = prefs(context).getBoolean(KEY_SCOPE_REQUESTED, false);
     final SharedPreferences.Editor editor =
-        prefs(context).edit().putBoolean(KEY_SCOPE_GRANTED, requested).remove(KEY_SCOPE_REQUESTED);
+        prefs(context).edit().putBoolean(KEY_SCOPE_GRANTED, true).remove(KEY_SCOPE_REQUESTED);
     if (requested)
       editor.putBoolean(KEY_ENABLED, true);
     editor.apply();

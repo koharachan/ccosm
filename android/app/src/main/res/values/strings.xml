@@ -1172,6 +1172,14 @@
     <string name="photo_online_title">Show photos from the Internet</string>
     <string name="photo_online_summary">The location or the title of an opened place is sent to Wikimedia, Panoramax and Overpass API</string>
   <string name="button_layer_online">Online map</string>
+  <string name="use_online_map">Use the online map now</string>
+  <string name="online_mode">Maps, search and routes</string>
+  <string name="online_mode_auto">Automatic: online when connected, offline maps otherwise</string>
+  <string name="online_mode_offline">Downloaded maps only</string>
+  <string name="online_router_url">Online routing server</string>
+  <string name="online_router_url_hint">Root address of a Valhalla server, or an OSRM address ending with /route/v1. Leave empty to use the public server. Start and destination are sent to this server.</string>
+  <string name="online_search_url">Online search server</string>
+  <string name="online_search_url_hint">Address of a Photon server. Leave empty to use the public server. Queries and the map position are sent to this server.</string>
   <string name="online_map_source">Online map source</string>
   <string name="online_map_custom">Custom server</string>
   <string name="online_map_custom_hint">Address of a TileJSON file or a template with {z}/{x}/{y}. Supported schemas: OpenMapTiles and Shortbread.</string>

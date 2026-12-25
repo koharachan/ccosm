@@ -1406,11 +1406,19 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     // This will open the place page
     mPlacePageViewModel.setMapObject((MapObject) data);
+    if (data instanceof MapObject object && !object.isMyPosition() && !object.isBookmark() && !object.isTrack()
+        && !object.getFeatureId().isRealId() && object.getRoutePointInfo() == null)
+    {
+      final String title = object.getTitle();
+      final boolean isUnknown = title.equals(getString(app.organicmaps.sdk.R.string.core_placepage_unknown_place));
+      SearchEngine.INSTANCE.onPlaceSelected(object.getLat(), object.getLon(), isUnknown ? "" : title);
+    }
   }
 
   @Override
   public void onPlacePageDeactivated()
   {
+    SearchEngine.INSTANCE.onPlaceClosed();
     closePlacePage();
   }
 

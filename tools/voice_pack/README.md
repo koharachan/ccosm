@@ -57,6 +57,20 @@ TTS_API_KEY=... ./make_voice_pack.py --config feiyu.json --api-url http://localh
 [csukuangfj/kokoro-multi-lang-v1_1](https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_1), a conversion of
 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) (Apache-2.0), voice `zf_001`.
 
+## Voices in your own APK
+
+The app lists every directory of `data/voices` which has `voice.json`, so a pack may be built into an APK for personal
+use:
+
+```bash
+unzip feiyu.zip -d data/voices/feiyu   # data/voices/feiyu/voice.json and data/voices/feiyu/clips/
+cd android && ./gradlew :app:assembleFdroidRelease
+```
+
+The voice appears in **Settings → Voice Instructions → Voice** (语音音色). `data/voices/feiyu/` and `data/voices/local/`
+are ignored by git; use them for voices which can't be redistributed, and don't publish such an APK. If a chosen voice
+is missing in the next build, the app returns to the default one.
+
 ## Voices of characters
 
 Only add a voice to this repository if its author allows redistribution of the generated audio.

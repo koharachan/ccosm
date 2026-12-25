@@ -136,7 +136,7 @@ final class RouteCardsAdapter extends RecyclerView.Adapter<RouteCardsAdapter.Vie
       mTime.setTextColor(isSelected ? accent : primary);
       mDistance.setText(StringUtils.nativeFormatDistance(route.distanceM).toString(context));
 
-      if (mShowTrafficLights)
+      if (mShowTrafficLights && route.trafficLights >= 0)
         setExtra(R.drawable.ic_traffic_light, String.valueOf(route.trafficLights),
                  context.getString(R.string.route_traffic_lights, route.trafficLights));
       else if (route.ascentM >= 0)

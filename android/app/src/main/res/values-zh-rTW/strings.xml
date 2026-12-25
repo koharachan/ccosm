@@ -1061,7 +1061,7 @@
     <string name="osm_trace_mode_transit">大眾運輸</string>
     <string name="osm_trace_unnamed_place">未命名地點</string>
     <!-- SECTION: Voices -->
-    <string name="voice_title">語音</string>
+    <string name="voice_title">語音音色</string>
     <string name="voice_auto">自動選擇</string>
     <string name="voice_auto_now">自動選擇：%1$s</string>
     <string name="voice_replaced">所選語音無法使用，已改用內建語音</string>
@@ -1098,6 +1098,14 @@
     <string name="photo_online_title">顯示網路相片</string>
     <string name="photo_online_summary">開啟地點時，會把地點名稱或位置傳送給 Wikimedia、Panoramax 和 Overpass API</string>
   <string name="button_layer_online">線上地圖</string>
+  <string name="use_online_map">先使用線上地圖</string>
+  <string name="online_mode">地圖、搜尋和路線規劃</string>
+  <string name="online_mode_auto">自動（有網路用線上、沒網路用離線）</string>
+  <string name="online_mode_offline">只用已下載的離線地圖</string>
+  <string name="online_router_url">線上路線規劃伺服器</string>
+  <string name="online_router_url_hint">填寫 Valhalla 伺服器位址，或以 /route/v1 結尾的 OSRM 位址。留空則使用公共伺服器。起點和終點會傳送到該伺服器。</string>
+  <string name="online_search_url">線上搜尋伺服器</string>
+  <string name="online_search_url_hint">填寫 Photon 伺服器位址。留空則使用公共伺服器。搜尋內容和地圖位置會傳送到該伺服器。</string>
   <string name="online_map_source">線上地圖來源</string>
   <string name="online_map_custom">自訂伺服器</string>
   <string name="online_map_custom_hint">填寫 TileJSON 位址，或包含 {z}/{x}/{y} 的圖磚位址。支援 OpenMapTiles 和 Shortbread 格式。</string>

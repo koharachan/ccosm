@@ -35,6 +35,7 @@ import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.search.OnlineSearch;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ConnectionState;
 import app.organicmaps.sdk.util.LocationUtils;
@@ -206,8 +207,15 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     mChbDownloadCountry.setEnabled(false);
     mChbDownloadCountry.setClickable(false);
 
-    if (prepareFilesDownload(false))
+    if (prepareFilesDownload(false) && !canSkipDownload())
     {
+      // The overview map is needed for downloaded maps, but it may be downloaded later.
+      final View useOnline = findViewById(R.id.btn_use_online);
+      UiUtils.showIf(OnlineSearch.isOnline(), useOnline);
+      useOnline.setOnClickListener(v -> {
+        nativeCancelCurrentFile();
+        onProceedToMapClicked();
+      });
       Utils.keepScreenOn(true, getWindow());
 
       setAction(DOWNLOAD);
@@ -215,7 +223,14 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       return;
     }
 
+    mAreResourcesDownloaded = true;
     showMap();
+  }
+
+  /// The overview map isn't needed online, and downloaded maps work without it.
+  private static boolean canSkipDownload()
+  {
+    return OnlineSearch.isOnline() != (MapManager.nativeGetDownloadedCount() > 0);
   }
 
   @CallSuper

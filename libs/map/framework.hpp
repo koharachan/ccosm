@@ -653,6 +653,20 @@ public:
    */
   void ShowSearchResult(search::Result const & res, bool animation = true);
 
+  /// Place found by an online service, there is no feature in downloaded maps for it.
+  struct OnlinePlace
+  {
+    ms::LatLon m_latLon;
+    std::string m_name;
+    std::string m_address;
+    /// OSM tags, the first one is the main type of the place.
+    std::vector<std::pair<std::string, std::string>> m_tags;
+  };
+  /// @param moveMap is false to update the details of the selected place.
+  void ShowOnlinePlace(OnlinePlace const & place, bool moveMap);
+  /// Shows marks on the map.
+  void SetOnlineSearchResults(std::vector<OnlinePlace> const & places);
+
   void UpdateViewport(search::Results const & results);
 
   void FillSearchResultsMarks(bool clear, search::Results const & results);

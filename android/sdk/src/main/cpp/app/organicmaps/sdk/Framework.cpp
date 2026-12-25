@@ -45,6 +45,7 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
+#include "routing/online_router.hpp"
 #include "routing/speed_camera_manager.hpp"
 
 #include "platform/country_file.hpp"
@@ -1761,6 +1762,16 @@ JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsOnlineMapE
 JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineMapUrl(JNIEnv * env, jclass, jstring url)
 {
   frm()->SetOnlineMapUrl(jni::ToNativeString(env, url));
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineRouterUrl(JNIEnv * env, jclass, jstring url)
+{
+  routing::OnlineRouter::SetUrl(jni::ToNativeString(env, url));
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetOnlineRouterUrl(JNIEnv * env, jclass)
+{
+  return jni::ToJavaString(env, routing::OnlineRouter::GetUrl());
 }
 
 JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetOnlineMapUrl(JNIEnv * env, jclass)

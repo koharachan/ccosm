@@ -31,7 +31,8 @@ struct RouteSummary
   uint32_t m_ascentM = 0;
   /// False if there is no elevation data for the whole route.
   bool m_hasAscent = false;
-  uint32_t m_trafficLights = 0;
+  /// Negative if unknown.
+  int m_trafficLights = 0;
   bool m_hasTolls = false;
   bool m_hasMotorways = false;
   RouteKind m_kind = RouteKind::Usual;

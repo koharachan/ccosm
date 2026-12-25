@@ -1050,7 +1050,7 @@
     <string name="osm_trace_mode_transit">公共交通</string>
     <string name="osm_trace_unnamed_place">未命名地点</string>
     <!-- SECTION: Voices -->
-    <string name="voice_title">语音</string>
+    <string name="voice_title">语音音色</string>
     <string name="voice_auto">自动选择</string>
     <string name="voice_auto_now">自动选择：%1$s</string>
     <string name="voice_replaced">所选语音无法使用，已改用内置语音</string>
@@ -1087,6 +1087,14 @@
     <string name="photo_online_title">显示网络照片</string>
     <string name="photo_online_summary">打开地点时，会把地点名称或位置发送给 Wikimedia、Panoramax 和 Overpass API</string>
   <string name="button_layer_online">在线地图</string>
+  <string name="use_online_map">先使用在线地图</string>
+  <string name="online_mode">地图、搜索和算路</string>
+  <string name="online_mode_auto">自动（有网用在线、没网用离线）</string>
+  <string name="online_mode_offline">只用已下载的离线地图</string>
+  <string name="online_router_url">在线算路服务器</string>
+  <string name="online_router_url_hint">填写 Valhalla 服务器地址，或以 /route/v1 结尾的 OSRM 地址。留空则使用公共服务器。起点和终点会发送到该服务器。</string>
+  <string name="online_search_url">在线搜索服务器</string>
+  <string name="online_search_url_hint">填写 Photon 服务器地址。留空则使用公共服务器。搜索内容和地图位置会发送到该服务器。</string>
   <string name="online_map_source">在线地图来源</string>
   <string name="online_map_custom">自定义服务器</string>
   <string name="online_map_custom_hint">填写 TileJSON 地址，或包含 {z}/{x}/{y} 的瓦片地址。支持 OpenMapTiles 和 Shortbread 格式。</string>

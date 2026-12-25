@@ -12,20 +12,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.json.JSONException;
 
 /**
- * The built-in voice pack and packs imported by the user.
+ * Voice packs from assets/voices and packs imported by the user. An imported pack replaces the one from assets
+ * with the same id.
  */
 public final class VoicePacks
 {
   private static final String TAG = VoicePacks.class.getSimpleName();
 
   public static final String BUILT_IN_ID = "default-zh";
-  private static final String ASSETS = "voices/" + BUILT_IN_ID;
   private static final String DIRECTORY = "voices";
   private static final String TEMPORARY = ".import";
   static final long MAX_UNPACKED_SIZE = 1024L * 1024 * 1024;
@@ -42,35 +45,94 @@ public final class VoicePacks
   @NonNull
   public static List<VoicePack> getAll(@NonNull Context context)
   {
-    final List<VoicePack> res = new ArrayList<>();
-    final VoicePack builtIn = get(context, BUILT_IN_ID);
-    if (builtIn != null)
-      res.add(builtIn);
+    // The default voice is the first one.
+    final Map<String, VoicePack> packs = new LinkedHashMap<>();
+    addPack(packs, loadAsset(context, BUILT_IN_ID));
+    for (String name : getAssetNames(context))
+      if (!BUILT_IN_ID.equals(name))
+        addPack(packs, loadAsset(context, name));
+
     final File[] directories = getRoot(context).listFiles(File::isDirectory);
     if (directories != null)
     {
+      Arrays.sort(directories);
       for (File directory : directories)
       {
-        final VoicePack pack = directory.getName().startsWith(".") ? null : get(context, directory.getName());
-        if (pack != null)
-          res.add(pack);
+        final VoicePack pack = directory.getName().startsWith(".") ? null : loadImported(directory);
+        if (pack != null && !BUILT_IN_ID.equals(pack.id))
+          packs.put(pack.id, pack);
       }
+    }
+    return new ArrayList<>(packs.values());
+  }
+
+  /**
+   * @return null if there is no such pack, for example it was built into another version of the app.
+   */
+  @Nullable
+  public static VoicePack get(@NonNull Context context, @NonNull String id)
+  {
+    if (BUILT_IN_ID.equals(id))
+      return loadAsset(context, id);
+    for (VoicePack pack : getAll(context))
+      if (pack.id.equals(id))
+        return pack;
+    return null;
+  }
+
+  private static void addPack(@NonNull Map<String, VoicePack> packs, @Nullable VoicePack pack)
+  {
+    if (pack != null)
+      packs.putIfAbsent(pack.id, pack);
+  }
+
+  @NonNull
+  private static List<String> getAssetNames(@NonNull Context context)
+  {
+    final List<String> res = new ArrayList<>();
+    try
+    {
+      final String[] names = context.getAssets().list(DIRECTORY);
+      if (names == null)
+        return res;
+      for (String name : names)
+      {
+        final String[] files = context.getAssets().list(DIRECTORY + "/" + name);
+        if (files != null && Arrays.asList(files).contains(VoicePack.CONFIG_FILE))
+          res.add(name);
+      }
+    }
+    catch (IOException e)
+    {
+      Logger.e(TAG, "Failed to list built-in voice packs", e);
     }
     return res;
   }
 
   @Nullable
-  public static VoicePack get(@NonNull Context context, @NonNull String id)
+  private static VoicePack loadAsset(@NonNull Context context, @NonNull String name)
   {
     try
     {
-      if (BUILT_IN_ID.equals(id))
-        return VoicePack.fromAssets(context, ASSETS);
-      return VoicePack.fromDirectory(new File(getRoot(context), id));
+      return VoicePack.fromAssets(context, DIRECTORY + "/" + name);
     }
     catch (IOException | JSONException e)
     {
-      Logger.e(TAG, "Failed to load the voice pack " + id, e);
+      Logger.e(TAG, "Failed to load the built-in voice pack " + name, e);
+      return null;
+    }
+  }
+
+  @Nullable
+  private static VoicePack loadImported(@NonNull File directory)
+  {
+    try
+    {
+      return VoicePack.fromDirectory(directory);
+    }
+    catch (IOException | JSONException e)
+    {
+      Logger.e(TAG, "Failed to load the voice pack " + directory.getName(), e);
       return null;
     }
   }

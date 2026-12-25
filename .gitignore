@@ -227,3 +227,7 @@ tools/unix/maps/settings.sh
 
 # Other tools
 .harper-dictionary.txt
+
+# Voice packs for personal builds, see tools/voice_pack/README.md
+/data/voices/feiyu/
+/data/voices/local/

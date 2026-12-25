@@ -467,7 +467,7 @@ double GetLength(RouteBase const & route)
 
 bool IsSame(RouteBase const & l, RouteBase const & r)
 {
-  double constexpr kMinDiffPart = 0.05;
+  double constexpr kMinDiffPart = 0.1;
   std::vector<uint32_t> ids;
   for (auto const & segment : l.GetRouteSegments())
     ids.push_back(segment.GetSegment().GetFeatureId());
