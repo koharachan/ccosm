@@ -729,12 +729,13 @@ void RoutingSession::AssignRouteForTesting(Route && route, RouterResultCode e)
   AssignRoute(result, e);
 }
 
-void RoutingSession::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder)
+void RoutingSession::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                               std::unique_ptr<IRouter> && onlineRouter)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_router != nullptr, ());
   Reset();
-  m_router->SetRouter(std::move(router), std::move(finder));
+  m_router->SetRouter(std::move(router), std::move(finder), std::move(onlineRouter));
 }
 
 void RoutingSession::MatchLocationToRoadGraph(location::GpsInfo & location)

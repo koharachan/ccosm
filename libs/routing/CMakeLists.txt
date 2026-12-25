@@ -105,6 +105,8 @@ set(SRC
   nearest_edge_finder.hpp
   opening_hours_serdes.cpp
   opening_hours_serdes.hpp
+  online_router.cpp
+  online_router.hpp
   pedestrian_directions.cpp
   pedestrian_directions.hpp
   position_accumulator.cpp
@@ -206,6 +208,7 @@ target_link_libraries(${PROJECT_NAME}
     coding
     geometry
     i18n
+    cppjansson
     indexer
     kml
     platform

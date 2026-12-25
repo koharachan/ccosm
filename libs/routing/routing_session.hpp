@@ -57,7 +57,8 @@ public:
 
   void Init(PointCheckCallback const & pointCheckCallback);
 
-  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder);
+  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                 std::unique_ptr<IRouter> && onlineRouter = {});
 
   /// @param[in] checkpoints in mercator
   /// @param[in] timeoutSec timeout in seconds, if zero then there is no timeout

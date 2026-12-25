@@ -36,7 +36,9 @@ public:
   /// Sets a synchronous router, current route calculation will be cancelled
   /// @param router pointer to a router implementation
   /// @param finder pointer to a router for generated absent wmwms.
-  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder);
+  /// @param onlineRouter is used instead of |router| if the device is online, may be nullptr.
+  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                 std::unique_ptr<IRouter> && onlineRouter = {});
 
   /// Main method to calculate new route from startPt to finalPt with start direction
   /// Processed result will be passed to callback. Callback will be called at the GUI thread.
@@ -131,6 +133,7 @@ private:
   std::shared_ptr<RouterDelegateProxy> m_delegateProxy;
   std::shared_ptr<AbsentRegionsFinder> m_absentRegionsFinder;
   std::shared_ptr<IRouter> m_router;
+  std::shared_ptr<IRouter> m_onlineRouter;
 
   PointCheckCallback const m_pointCheckCallback;
   uint64_t m_routeCounter = 0;

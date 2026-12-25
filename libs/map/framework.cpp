@@ -67,6 +67,7 @@
 #include "platform/local_country_file.hpp"
 #include "platform/localization.hpp"
 #include "platform/measurement_utils.hpp"
+#include "platform/online_mode.hpp"
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
@@ -129,7 +130,6 @@ std::string_view constexpr kMapModeKey = "MapMode";
 std::string_view constexpr kMapModeDrivingTrafficKey = "DrivingModeHasTraffic";
 std::string_view constexpr kMapModePublicTransportTransitLinesKey = "PublicTransportModeHasTransitLines";
 std::string_view constexpr kContourLinesKey = "HasContourLinesLayer";
-std::string_view constexpr kOnlineMapKey = "HasOnlineMapLayer";
 std::string_view constexpr kOnlineMapUrlKey = "OnlineMapUrl";
 std::string_view constexpr kDefaultOnlineMapUrl = "https://tiles.openfreemap.org/planet";
 std::string_view constexpr kOutdoorKey = "HasOutdoorLayer";
@@ -2936,14 +2936,12 @@ void Framework::SetContourLinesLayer(bool const hasContourLines)
 
 bool Framework::HasOnlineMapLayer() const
 {
-  bool hasOnlineMap = false;
-  UNUSED_VALUE(settings::Get(kOnlineMapKey, hasOnlineMap));
-  return hasOnlineMap;
+  return platform::IsOnlineModeAllowed();
 }
 
 void Framework::SetOnlineMapLayer(bool hasOnlineMap)
 {
-  settings::Set(kOnlineMapKey, hasOnlineMap);
+  platform::SetOnlineModeAllowed(hasOnlineMap);
   m_onlineMap.SetSource(hasOnlineMap ? GetOnlineMapUrl() : std::string());
   InvalidateRect(mercator::Bounds::FullRect());
 }

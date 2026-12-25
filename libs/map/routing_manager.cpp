@@ -16,6 +16,7 @@
 #include "routing/following_info.hpp"
 #include "routing/index_router.hpp"
 #include "routing/maxspeeds.hpp"
+#include "routing/online_router.hpp"
 #include "routing/route.hpp"
 #include "routing/routing_callbacks.hpp"
 #include "routing/routing_settings.hpp"
@@ -627,6 +628,7 @@ void RoutingManager::SetRouterImpl(RouterType type)
 
   std::unique_ptr<IRouter> router;
   std::unique_ptr<AbsentRegionsFinder> absentFinder;
+  std::unique_ptr<IRouter> onlineRouter;
 
   if (type == RouterType::Ruler)
     router = make_unique<RulerRouter>();
@@ -659,10 +661,12 @@ void RoutingManager::SetRouterImpl(RouterType type)
                                       countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree, m_routingSession,
                                       dataSource);
     absentFinder = make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
+    if (OnlineRouter::IsSupported(vehicleType))
+      onlineRouter = make_unique<OnlineRouter>(vehicleType);
   }
 
   m_routingSession.SetRoutingSettings(GetRoutingSettings(vehicleType));
-  m_routingSession.SetRouter(std::move(router), std::move(absentFinder));
+  m_routingSession.SetRouter(std::move(router), std::move(absentFinder), std::move(onlineRouter));
   m_currentRouterType = type;
 }
 
@@ -898,7 +902,12 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
   auto const & route = result.GetActive();
 
   auto const getMwmId = [this](routing::NumMwmId numMwmId)
-  { return m_callbacks.m_dataSourceGetter().GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId)); };
+  {
+    // There are no maps for routes from an online router.
+    if (numMwmId == routing::kFakeNumMwmId)
+      return MwmSet::MwmId();
+    return m_callbacks.m_dataSourceGetter().GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId));
+  };
 
   RoadWarningsCollection roadWarnings;
   vector<std::pair<m2::PointD, FeatureID>> trafficLights;

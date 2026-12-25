@@ -1,5 +1,7 @@
 #include "routing/async_router.hpp"
 
+#include "platform/online_mode.hpp"
+
 #include "routing/absent_regions_finder.hpp"
 #include "routing/route.hpp"
 
@@ -162,13 +164,15 @@ AsyncRouter::~AsyncRouter()
   m_thread.join();
 }
 
-void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder)
+void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                            std::unique_ptr<IRouter> && onlineRouter)
 {
   unique_lock ul(m_guard);
 
   ResetDelegate();
 
   m_router = std::move(router);
+  m_onlineRouter = std::move(onlineRouter);
   m_absentRegionsFinder = std::move(finder);
 }
 
@@ -292,6 +296,7 @@ void AsyncRouter::CalculateRoute()
   bool adjustToPrevRoute = false;
   std::shared_ptr<AbsentRegionsFinder> absentRegionsFinder;
   std::shared_ptr<IRouter> router;
+  std::shared_ptr<IRouter> onlineRouter;
   uint64_t routeId = 0;
   std::string routerName;
 
@@ -312,6 +317,7 @@ void AsyncRouter::CalculateRoute()
     adjustToPrevRoute = m_adjustToPrevRoute;
     delegateProxy = m_delegateProxy;
     router = m_router;
+    onlineRouter = m_onlineRouter;
     absentRegionsFinder = m_absentRegionsFinder;
     routeId = ++m_routeCounter;
     routerName = router->GetName();
@@ -330,6 +336,29 @@ void AsyncRouter::CalculateRoute()
     LOG(LINFO, ("Calculating the route of direct length", checkpoints.GetSummaryLengthBetweenPointsMeters(),
                 "m. checkpoints:", checkpoints, "startDirection:", startDirection, "router name:", router->GetName()));
 
+    bool noOnlineRoute = false;
+    if (onlineRouter && platform::IsOnline())
+    {
+      code = onlineRouter->CalculateRoute(checkpoints, startDirection, adjustToPrevRoute, delegateProxy->GetDelegate(),
+                                          *result);
+      LogCode(code, timer.ElapsedSeconds());
+      if (code == RouterResultCode::NoError || code == RouterResultCode::Cancelled)
+      {
+        GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, result, code]()
+        {
+          if (code == RouterResultCode::NoError)
+            delegateProxy->OnReady(result, code);
+          else
+            delegateProxy->OnRemoveRoute(code);
+        });
+        return;
+      }
+      // Downloaded maps are used if the server is not available or doesn't know the route.
+      noOnlineRoute = code == RouterResultCode::RouteNotFound;
+      *result = RoutesResult(router->GetName(), routeId);
+      code = RouterResultCode::NoError;
+    }
+
     // Can be nullptr for the Ruler router.
     if (absentRegionsFinder)
       code = absentRegionsFinder->GenerateAbsentRegions(checkpoints, delegateProxy->GetDelegate());
@@ -337,6 +366,13 @@ void AsyncRouter::CalculateRoute()
     if (code == RouterResultCode::NoError)
       code =
           router->CalculateRoute(checkpoints, startDirection, adjustToPrevRoute, delegateProxy->GetDelegate(), *result);
+
+    // There is no sense to ask for maps, the server has data for the whole world.
+    if (noOnlineRoute && code != RouterResultCode::NoError && code != RouterResultCode::Cancelled)
+    {
+      code = RouterResultCode::RouteNotFound;
+      absentRegionsFinder.reset();
+    }
 
     router->SetGuides({});
     elapsedSec = timer.ElapsedSeconds();  // routing build time

@@ -27,6 +27,7 @@
 #include "base/assert.hpp"
 #include "base/math.hpp"
 
+#include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -203,6 +204,11 @@ public:
   }
 
   void SetTransitInfo(std::unique_ptr<TransitInfo> transitInfo) { m_transitInfo.Set(std::move(transitInfo)); }
+
+  void SetAltitude(geometry::Altitude altitude)
+  {
+    m_junction = geometry::PointWithAltitude(m_junction.GetPoint(), altitude);
+  }
 
   Segment const & GetSegment() const { return m_segment; }
   Segment & GetSegment() { return m_segment; }
@@ -425,6 +431,8 @@ public:
 
   void GetAltitudes(geometry::Altitudes & altitudes) const;
   bool HaveAltitudes() const { return m_haveAltitudes; }
+  /// @param getAltitude returns the altitude by the distance from the beginning of the route in meters.
+  void SetAltitudes(std::function<geometry::Altitude(double)> const & getAltitude);
   traffic::SpeedGroup GetTraffic(size_t segmentIdx) const;
 
   void GetTurnsForTesting(std::vector<turns::TurnItem> & turns) const;

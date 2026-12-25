@@ -65,6 +65,25 @@ void RouteBase::SetRouteSegments(vector<RouteSegment> && routeSegments)
   }
 }
 
+void RouteBase::SetAltitudes(std::function<geometry::Altitude(double)> const & getAltitude)
+{
+  for (auto & s : m_routeSegments)
+    s.SetAltitude(getAltitude(s.GetDistFromBeginningMeters()));
+
+  // Boundaries of subroutes are junctions of the route.
+  for (auto & subroute : m_subrouteAttrs)
+  {
+    auto const getDist = [this](size_t segmentIdx)
+    { return segmentIdx == 0 ? 0.0 : m_routeSegments[segmentIdx - 1].GetDistFromBeginningMeters(); };
+    geometry::PointWithAltitude const start(subroute.GetStart().GetPoint(),
+                                            getAltitude(getDist(subroute.GetBeginSegmentIdx())));
+    geometry::PointWithAltitude const finish(subroute.GetFinish().GetPoint(),
+                                             getAltitude(getDist(subroute.GetEndSegmentIdx())));
+    subroute = SubrouteAttrs(start, finish, subroute.GetBeginSegmentIdx(), subroute.GetEndSegmentIdx());
+  }
+  m_haveAltitudes = !m_routeSegments.empty();
+}
+
 double RouteBase::GetTotalTimeSec() const
 {
   return m_routeSegments.empty() ? 0.0 : m_routeSegments.back().GetTimeFromBeginningSec();
