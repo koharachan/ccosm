@@ -296,7 +296,10 @@ drape_ptr<df::Subroute> CreateDrapeSubroute(vector<RouteSegment> const & segment
   auto lastReal = kInvalidId;
   for (size_t i = 0; i < segments.size(); ++i)
   {
-    if (!segments[i].GetSegment().IsRealSegment())
+    auto const & segment = segments[i].GetSegment();
+    // Segments of an online route have no map but have their own ids.
+    bool const isOnline = segment.GetMwmId() == kFakeNumMwmId && !segment.IsFakeCreated();
+    if (!segment.IsRealSegment() && !isOnline)
       continue;
 
     if (firstReal == kInvalidId)
