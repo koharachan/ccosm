@@ -26,6 +26,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+import androidx.preference.PreferenceManager;
 import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.dialog.CustomMapServerDialog;
 import app.organicmaps.downloader.MapManagerHelper;
@@ -33,8 +34,9 @@ import app.organicmaps.intent.Factory;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
-import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.location.LocationListener;
+import app.organicmaps.sdk.search.OnlineSearch;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ConnectionState;
 import app.organicmaps.sdk.util.LocationUtils;
@@ -53,6 +55,8 @@ import java.util.Objects;
 @SuppressLint("StringFormatMatches")
 public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
 {
+  private static final String PREF_SKIPPED = "world_map_download_skipped";
+
   private static final String TAG = DownloadResourcesLegacyActivity.class.getSimpleName();
 
   private MaterialTextView mTvMessage;
@@ -206,8 +210,16 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
     mChbDownloadCountry.setEnabled(false);
     mChbDownloadCountry.setClickable(false);
 
-    if (prepareFilesDownload(false))
+    if (prepareFilesDownload(false) && !canSkipDownload())
     {
+      // The overview map is needed for downloaded maps, but it may be downloaded later.
+      final View useOnline = findViewById(R.id.btn_use_online);
+      UiUtils.showIf(OnlineSearch.isOnline(), useOnline);
+      useOnline.setOnClickListener(v -> {
+        nativeCancelCurrentFile();
+        PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(PREF_SKIPPED, true).apply();
+        onProceedToMapClicked();
+      });
       Utils.keepScreenOn(true, getWindow());
 
       setAction(DOWNLOAD);
@@ -215,7 +227,17 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       return;
     }
 
+    mAreResourcesDownloaded = true;
     showMap();
+  }
+
+  /// The overview map isn't needed online, and downloaded maps work without it.
+  private boolean canSkipDownload()
+  {
+    final boolean hasMaps = MapManager.nativeGetDownloadedCount() > 0;
+    if (!OnlineSearch.isOnline())
+      return hasMaps;
+    return !hasMaps || PreferenceManager.getDefaultSharedPreferences(this).getBoolean(PREF_SKIPPED, false);
   }
 
   @CallSuper

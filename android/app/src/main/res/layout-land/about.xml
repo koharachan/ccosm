@@ -164,22 +164,6 @@
         android:layout_margin="@dimen/margin_half"
         android:orientation="horizontal">
         <com.google.android.material.button.MaterialButton
-          android:id="@+id/donate"
-          style="@style/MwmWidget.M3.Button.Primary"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:padding="@dimen/margin_quarter"
-          android:text="@string/donate"
-          android:textAlignment="center"
-          android:layout_marginStart="@dimen/margin_base_plus"
-          android:layout_marginEnd="@dimen/margin_base_plus"
-          app:layout_constraintBottom_toBottomOf="parent"
-          app:layout_constraintEnd_toStartOf="@+id/report"
-          app:layout_constraintHorizontal_bias="0.5"
-          app:layout_constraintStart_toStartOf="parent"
-          app:layout_constraintTop_toTopOf="parent"
-          app:layout_constraintVertical_bias="0.5" />
-        <com.google.android.material.button.MaterialButton
           android:id="@+id/report"
           style="@style/MwmWidget.M3.Button.Secondary"
           android:layout_width="0dp"
@@ -190,7 +174,7 @@
           app:layout_constraintBottom_toBottomOf="parent"
           app:layout_constraintEnd_toEndOf="parent"
           app:layout_constraintHorizontal_bias="0.5"
-          app:layout_constraintStart_toEndOf="@+id/donate"
+          app:layout_constraintStart_toStartOf="parent"
           app:layout_constraintTop_toTopOf="parent"
           app:layout_constraintVertical_bias="0.5" />
       </androidx.constraintlayout.widget.ConstraintLayout>
@@ -216,12 +200,6 @@
         android:text="@string/news"
         app:drawableStartCompat="@drawable/ic_news" />
 
-      <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/rate"
-        android:textAlignment="viewStart"
-        style="@style/MwmWidget.TextView.Item"
-        android:text="@string/rate_the_app"
-        app:drawableStartCompat="@drawable/ic_rate" />
 
       <com.google.android.material.textview.MaterialTextView
         android:id="@+id/web"

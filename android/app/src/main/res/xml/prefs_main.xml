@@ -11,6 +11,13 @@
     tools:summary="LongLongUsernameHere" />
 
   <PreferenceScreen
+    android:key="pref_screen_osm_trace"
+    android:title="@string/osm_trace_settings"
+    app:fragment="app.organicmaps.trace.TraceSettingsFragment"
+    app:icon="@drawable/ic_track_recording_on"
+    android:summary="@string/osm_trace_settings_summary" />
+
+  <PreferenceScreen
       android:key="pref_screen_nav"
       android:title="@string/prefs_group_route"
       app:fragment="app.organicmaps.settings.NavigationSettingsFragment"
@@ -63,7 +70,6 @@
     android:key="@string/pref_about"
     android:title="@string/about_menu_title"
     app:icon="@drawable/ic_logo_monochrome_settings"
-    app:singleLineTitle="false"
-    tools:summary="@string/pref_about_summary" />
+    app:singleLineTitle="false" />
 
 </androidx.preference.PreferenceScreen>

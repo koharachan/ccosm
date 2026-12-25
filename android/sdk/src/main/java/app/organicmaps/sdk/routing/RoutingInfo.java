@@ -110,16 +110,19 @@ public final class RoutingInfo
   public final Integer currentStep;
   @Nullable
   public final Integer nextStep;
+  @NonNull
+  public final RoadInfo currentRoadInfo;
+  public final double distToTurnMeters;
 
   private RoutingInfo(Distance distToTarget, Distance distToTurn, String currentStreet, String nextStreet,
                       @Nullable RoadShieldInfo nextStreetRoadShields, String nextNextStreet,
-                      @Nullable RoadShieldInfo nextNextStreetRoadShields, double completionPercent, int vehicleTurnOrdinal,
-                      int vehicleNextTurnOrdinal, int pedestrianTurnOrdinal, int exitNum, int totalTime,
-                      @Nullable LaneInfo[] lanes, double speedLimitMps, boolean speedLimitExceeded,
-                      boolean shouldPlayWarningSignal, int routingSessionState,
-                      int indexOfNextStop, Distance distToNextStop, int timeToNextStop,
-                      @NonNull RoadInfo nextRoadInfo, boolean isLeftHandTraffic, long routeId,
-                      @Nullable Integer currentStep, @Nullable Integer nextStep)
+                      @Nullable RoadShieldInfo nextNextStreetRoadShields, double completionPercent,
+                      int vehicleTurnOrdinal, int vehicleNextTurnOrdinal, int pedestrianTurnOrdinal, int exitNum,
+                      int totalTime, @Nullable LaneInfo[] lanes, double speedLimitMps, boolean speedLimitExceeded,
+                      boolean shouldPlayWarningSignal, int routingSessionState, int indexOfNextStop,
+                      Distance distToNextStop, int timeToNextStop, @NonNull RoadInfo nextRoadInfo,
+                      boolean isLeftHandTraffic, long routeId, @Nullable Integer currentStep,
+                      @Nullable Integer nextStep, @NonNull RoadInfo currentRoadInfo, double distToTurnMeters)
   {
     this.distToTarget = distToTarget;
     this.distToTurn = distToTurn;
@@ -147,6 +150,8 @@ public final class RoutingInfo
     this.routeId = routeId;
     this.currentStep = currentStep;
     this.nextStep = nextStep;
+    this.currentRoadInfo = currentRoadInfo;
+    this.distToTurnMeters = distToTurnMeters;
   }
 
   public boolean isSpeedCamLimitExceeded()

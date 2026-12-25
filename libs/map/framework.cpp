@@ -67,6 +67,7 @@
 #include "platform/local_country_file.hpp"
 #include "platform/localization.hpp"
 #include "platform/measurement_utils.hpp"
+#include "platform/online_mode.hpp"
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
@@ -129,6 +130,8 @@ std::string_view constexpr kMapModeKey = "MapMode";
 std::string_view constexpr kMapModeDrivingTrafficKey = "DrivingModeHasTraffic";
 std::string_view constexpr kMapModePublicTransportTransitLinesKey = "PublicTransportModeHasTransitLines";
 std::string_view constexpr kContourLinesKey = "HasContourLinesLayer";
+std::string_view constexpr kOnlineMapUrlKey = "OnlineMapUrl";
+std::string_view constexpr kDefaultOnlineMapUrl = "https://tiles.openfreemap.org/planet";
 std::string_view constexpr kOutdoorKey = "HasOutdoorLayer";
 std::string_view constexpr kTrafficSimplifiedColorsKey = "TrafficSimplifiedColors";
 std::string_view constexpr kLargeFontsSize = "LargeFontsSize";
@@ -322,7 +325,9 @@ void Framework::OnViewportChanged(ScreenBase const & screen)
 }
 
 Framework::Framework(FrameworkParams const & params, bool loadMaps)
-  : m_enabledDiffs(params.m_enableDiffs)
+  : m_onlineMap([this](m2::RectD const & rect)
+{ GetPlatform().RunTask(Platform::Thread::Gui, [this, rect]() { InvalidateRect(rect); }); })
+  , m_enabledDiffs(params.m_enableDiffs)
   , m_isRenderingEnabled(true)
   , m_transitManager(m_featuresFetcher.GetDataSource(),
                      [this](FeatureCallback const & fn, vector<FeatureID> const & features)
@@ -413,6 +418,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   // m_trafficManager.SetSimplifiedColorScheme(LoadTrafficSimplifiedColors());
 
   m_isolinesManager.SetEnabled(HasContourLinesLayer());
+
+  if (HasOnlineMapLayer())
+    m_onlineMap.SetSource(GetOnlineMapUrl());
 
   InitTransliteration();
   LOG(LDEBUG, ("Transliterators initialized"));
@@ -1455,6 +1463,69 @@ void Framework::ShowSearchResult(search::Result const & res, bool animation)
   SelectSearchResult(res, animation);
 }
 
+void Framework::ShowOnlinePlace(OnlinePlace const & place, bool moveMap)
+{
+  auto const pt = mercator::FromLatLon(place.m_latLon);
+  if (moveMap)
+  {
+    GetSearchAPI().CancelAllSearches();
+    StopLocationFollow();
+  }
+
+  place_page::BuildInfo buildInfo;
+  buildInfo.m_source = place_page::BuildInfo::Source::Search;
+  buildInfo.m_match = place_page::BuildInfo::Match::Nothing;
+  buildInfo.m_mercator = pt;
+  buildInfo.m_needAnimationOnSelection = false;
+
+  place_page::Info info;
+  info.SetBuildInfo(buildInfo);
+  info.SetOnlinePlace(place.m_name, place.m_address, place.m_tags);
+  info.SetCanEditOrAdd(CanEditMapForPosition(pt));
+  info.SetMercator(pt);
+  info.SetSelectedObject(df::SelectionShape::OBJECT_POI);
+  GetBookmarkManager().SelectionMark().SetPtOrg(pt);
+  SetPlacePageLocation(info);
+  m_currentPlacePageInfo = std::move(info);
+
+  if (moveMap && m_drapeEngine)
+  {
+    m_drapeEngine->SetModelViewCenter(pt, GetFeatureViewportScale(m_currentPlacePageInfo->GetTypes()),
+                                      true /* isAnim */, true /* trackVisibleViewport */);
+  }
+  ActivateMapSelection();
+}
+
+void Framework::SetOnlineSearchResults(std::vector<OnlinePlace> const & places)
+{
+  auto editSession = GetBookmarkManager().GetEditSession();
+  editSession.ClearGroup(UserMark::Type::SEARCH);
+  editSession.SetIsVisible(UserMark::Type::SEARCH, true);
+
+  m2::RectD rect;
+  for (auto const & place : places)
+  {
+    auto const pt = mercator::FromLatLon(place.m_latLon);
+    rect.Add(pt);
+    auto * mark = editSession.CreateUserMark<SearchMarkPoint>(pt);
+    mark->SetMatchedName(place.m_name);
+    if (!place.m_tags.empty())
+    {
+      auto const & [key, value] = place.m_tags.front();
+      if (uint32_t const type = classif().GetTypeByPathSafe({key, value}); type != IndexAndTypeMapping::INVALID_TYPE)
+        mark->SetFromType(type);
+    }
+  }
+
+  if (places.empty())
+    return;
+  if (auto const viewport = GetCurrentViewport(); !viewport.IsIntersect(rect))
+  {
+    StopLocationFollow();
+    ShowRect(rect, -1 /* maxScale */, true /* animation */);
+  }
+}
+
 void Framework::UpdateViewport(search::Results const & results)
 {
   // Setup viewport according to results.
@@ -1555,10 +1626,18 @@ bool Framework::GetDistanceAndAzimut(m2::PointD const & point, double lat, doubl
 void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFactory, DrapeCreationParams && params)
 {
   auto idReadFn = [this](df::MapDataProvider::TReadCallback<FeatureID const> const & fn, m2::RectD const & r,
-                         int scale) -> void { m_featuresFetcher.ForEachFeatureID(r, fn, scale); };
+                         int scale) -> void
+  {
+    if (!m_onlineMap.ForEachFeatureID(r, scale, fn))
+      m_featuresFetcher.ForEachFeatureID(r, fn, scale);
+  };
 
   auto featureReadFn = [this](df::MapDataProvider::TReadCallback<FeatureType> const & fn,
-                              vector<FeatureID> const & ids) -> void { m_featuresFetcher.ReadFeatures(fn, ids); };
+                              vector<FeatureID> const & ids) -> void
+  {
+    if (!m_onlineMap.ReadFeatures(ids, fn))
+      m_featuresFetcher.ReadFeatures(fn, ids);
+  };
 
   auto myPositionModeChangedFn = [this](location::EMyPositionMode mode, bool routingActive)
   {
@@ -2172,6 +2251,18 @@ void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
   auto placePageInfo = BuildPlacePageInfo(buildInfo);
   bool isRoutePoint = placePageInfo.IsRoutePoint();
 
+  if (!buildInfo.m_isLongTap && !isRoutePoint)
+  {
+    double constexpr kTouchRadiusInDp = 16.0;
+    double const radius =
+        kTouchRadiusInDp * df::VisualParams::Instance().GetVisualScale() * m_currentModelView.GetScale();
+    if (m_routingManager.SelectRouteByPoint(buildInfo.m_mercator, radius))
+    {
+      DeactivateMapSelection();
+      return;
+    }
+  }
+
   if (m_routingManager.IsRoutingActive() && m_routingManager.GetCurrentRouterType() == routing::RouterType::Ruler &&
       !buildInfo.m_isLongTap && !isRoutePoint)
   {
@@ -2316,6 +2407,28 @@ place_page::Info Framework::BuildPlacePageInfo(place_page::BuildInfo const & bui
   }
 
   FeatureID selectedFeature = buildInfo.m_featureId;
+  if (m_onlineMap.IsOnlineFeature(selectedFeature))
+  {
+    // Downloaded maps have more details than vector tiles.
+    FeatureID onlineFeature;
+    std::swap(onlineFeature, selectedFeature);
+    if (!GetFeatureAtPoint(buildInfo.m_mercator).IsValid())
+    {
+      m_onlineMap.ReadFeatures({onlineFeature}, [&](FeatureType & ft)
+      {
+        outInfo.SetFromOnlineFeature(ft);
+        outInfo.SetCanEditOrAdd(CanEditMapForPosition(buildInfo.m_mercator));
+        outInfo.SetMercator(ft.GetGeomType() == feature::GeomType::Point ? ft.GetCenter() : buildInfo.m_mercator);
+        outInfo.SetSelectedObject(df::SelectionShape::OBJECT_POI);
+        GetBookmarkManager().SelectionMark().SetPtOrg(outInfo.GetMercator());
+      });
+      if (outInfo.GetSelectedObject() == df::SelectionShape::OBJECT_POI)
+      {
+        SetPlacePageLocation(outInfo);
+        return outInfo;
+      }
+    }
+  }
   auto const isFeatureMatchingEnabled = buildInfo.IsFeatureMatchingEnabled();
 
   // Using VisualParams inside FindTrackInTapPosition/GetDefaultTapRect requires drapeEngine.
@@ -2901,6 +3014,31 @@ void Framework::SetContourLinesLayer(bool const hasContourLines)
 
   settings::Set(kContourLinesKey, hasContourLines);
   RefreshForMapMode();
+}
+
+bool Framework::HasOnlineMapLayer() const
+{
+  return platform::IsOnlineModeAllowed();
+}
+
+void Framework::SetOnlineMapLayer(bool hasOnlineMap)
+{
+  platform::SetOnlineModeAllowed(hasOnlineMap);
+  m_onlineMap.SetSource(hasOnlineMap ? GetOnlineMapUrl() : std::string());
+  InvalidateRect(mercator::Bounds::FullRect());
+}
+
+std::string Framework::GetOnlineMapUrl() const
+{
+  std::string url;
+  return settings::Get(kOnlineMapUrlKey, url) && !url.empty() ? url : std::string(kDefaultOnlineMapUrl);
+}
+
+void Framework::SetOnlineMapUrl(std::string const & url)
+{
+  settings::Set(kOnlineMapUrlKey, url);
+  if (HasOnlineMapLayer())
+    SetOnlineMapLayer(true);
 }
 
 bool Framework::HasBuildings3d()

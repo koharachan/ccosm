@@ -479,6 +479,8 @@ public final class Config
       String LANGUAGE = "TtsLanguage";
       String VOLUME = "TtsVolume";
       String STREETS = "TtsStreetNames";
+      String VOICE = "TtsVoice";
+      String DETAILS = "TtsLanesAndLimits";
     }
 
     public interface Defaults
@@ -521,6 +523,31 @@ public final class Config
     public static void setVolume(final float volume)
     {
       setFloat(Keys.VOLUME, volume);
+    }
+
+    /**
+     * @return an id of the voice, see {@link app.organicmaps.sdk.sound.TtsPlayer}, empty for the automatic choice.
+     */
+    @NonNull
+    public static String getVoice()
+    {
+      return getString(Keys.VOICE);
+    }
+
+    public static void setVoice(@NonNull String voice)
+    {
+      setString(Keys.VOICE, voice);
+    }
+
+    /// Lanes, speed limits and speeding.
+    public static boolean getAnnounceDetails()
+    {
+      return getBool(Keys.DETAILS, true);
+    }
+
+    public static void setAnnounceDetails(boolean enabled)
+    {
+      setBool(Keys.DETAILS, enabled);
     }
 
     public static boolean getAnnounceStreets()

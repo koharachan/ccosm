@@ -18,6 +18,9 @@
 #include "routing/turns_tts_text.hpp"
 
 #include <algorithm>
+#include <set>
+#include <tuple>
+#include <utility>
 
 namespace routing
 {
@@ -45,20 +48,225 @@ std::string DebugPrint(RouteSegment::SpeedCamera const & rhs)
   return "SpeedCamera{ " + std::to_string(rhs.m_coef) + ", " + std::to_string(int(rhs.m_maxSpeedKmPH)) + " }";
 }
 
-Route::Route(string const & router, vector<m2::PointD> const & points, uint64_t routeId, string const & name)
-  : m_router(router)
-  , m_routingSettings(GetRoutingSettings(VehicleType::Car))
-  , m_name(name)
-  , m_poly(points.begin(), points.end())
-  , m_routeId(routeId)
-{}
+////////////////////////////////////////////////////////////////////////////////////////
+// RouteBase implementation
 
-double Route::GetTotalDistanceMeters() const
+void RouteBase::SetRouteSegments(vector<RouteSegment> && routeSegments)
 {
-  if (!IsValid())
-    return 0.0;
-  return m_poly.GetTotalDistanceMeters();
+  m_routeSegments = std::move(routeSegments);
+  m_haveAltitudes = true;
+  for (auto const & s : m_routeSegments)
+  {
+    if (s.GetJunction().GetAltitude() == geometry::kInvalidAltitude)
+    {
+      m_haveAltitudes = false;
+      break;
+    }
+  }
 }
+
+void RouteBase::SetAltitudes(std::function<geometry::Altitude(double)> const & getAltitude)
+{
+  for (auto & s : m_routeSegments)
+    s.SetAltitude(getAltitude(s.GetDistFromBeginningMeters()));
+
+  // Boundaries of subroutes are junctions of the route.
+  for (auto & subroute : m_subrouteAttrs)
+  {
+    auto const getDist = [this](size_t segmentIdx)
+    { return segmentIdx == 0 ? 0.0 : m_routeSegments[segmentIdx - 1].GetDistFromBeginningMeters(); };
+    geometry::PointWithAltitude const start(subroute.GetStart().GetPoint(),
+                                            getAltitude(getDist(subroute.GetBeginSegmentIdx())));
+    geometry::PointWithAltitude const finish(subroute.GetFinish().GetPoint(),
+                                             getAltitude(getDist(subroute.GetEndSegmentIdx())));
+    subroute = SubrouteAttrs(start, finish, subroute.GetBeginSegmentIdx(), subroute.GetEndSegmentIdx());
+  }
+  m_haveAltitudes = !m_routeSegments.empty();
+}
+
+double RouteBase::GetTotalTimeSec() const
+{
+  return m_routeSegments.empty() ? 0.0 : m_routeSegments.back().GetTimeFromBeginningSec();
+}
+
+m2::PointD RouteBase::GetMidpoint(size_t beginIdx, size_t endIdx) const
+{
+  ASSERT(IsValid(), ());
+  ASSERT(beginIdx <= endIdx && endIdx < m_routeSegments.size(), (beginIdx, endIdx));
+
+  double const startM = beginIdx == 0 ? 0.0 : m_routeSegments[beginIdx - 1].GetDistFromBeginningMeters();
+  double const endM = m_routeSegments[endIdx].GetDistFromBeginningMeters();
+  double const midM = startM + 0.5 * (endM - startM);
+  for (size_t i = beginIdx; i <= endIdx; ++i)
+  {
+    double const e = m_routeSegments[i].GetDistFromBeginningMeters();
+    if (e < midM)
+      continue;
+    double const s = i == 0 ? 0.0 : m_routeSegments[i - 1].GetDistFromBeginningMeters();
+    double const t = (e > s) ? (midM - s) / (e - s) : 0.0;
+    auto const & a =
+        i == 0 ? m_subrouteAttrs.front().GetStart().GetPoint() : m_routeSegments[i - 1].GetJunction().GetPoint();
+    auto const & b = m_routeSegments[i].GetJunction().GetPoint();
+    return a + (b - a) * t;
+  }
+  return m_routeSegments[endIdx].GetJunction().GetPoint();
+}
+
+std::optional<m2::PointD> RouteBase::FindMaxDiffMidpoint(std::vector<RouteSegment> const & origin) const
+{
+  ASSERT(IsValid(), ());
+  // Treat this route as a meaningful alternative only when the *total* geodesic length of segments
+  // it doesn't share with |origin| is at least this fraction of its own total length. Below the
+  // threshold the routes overlap enough that the user wouldn't tell them apart on the map.
+  double constexpr kMinAltDiffFraction = 0.05;
+
+  double const totalLenM = m_routeSegments.back().GetDistFromBeginningMeters();
+
+  // (mwmId, featureId, segmentIdx) tuples of the origin route, direction-normalized so the same
+  // edge traversed forward vs reverse is treated as identical. Fake start/end segments are skipped
+  // on both sides — they're not real road features and would otherwise produce spurious "diff" hits.
+  std::set<std::tuple<NumMwmId, uint32_t, uint32_t>> originFeatures;
+  auto const key = [](RouteSegment const & s)
+  {
+    auto const & seg = s.GetSegment();
+    return std::make_tuple(seg.GetMwmId(), seg.GetFeatureId(), seg.GetSegmentIdx());
+  };
+  for (auto const & s : origin)
+    if (s.GetSegment().IsRealSegment())
+      originFeatures.insert(key(s));
+
+  // Single walk that tracks (a) total diff length — the significance signal that decides whether
+  // this is really an alternative — and (b) the longest contiguous diff run, whose midpoint is
+  // returned as the balloon pivot.
+  double totalDiffLen = 0.0;
+  double bestLen = 0.0;
+  size_t bestRunStart = 0;
+  size_t bestRunEnd = 0;
+  bool haveBest = false;
+
+  size_t runStartIdx = 0;
+  bool inRun = false;
+
+  auto closeRun = [&](size_t endIdx)
+  {
+    double const startM = runStartIdx == 0 ? 0.0 : m_routeSegments[runStartIdx - 1].GetDistFromBeginningMeters();
+    double const endM = m_routeSegments[endIdx].GetDistFromBeginningMeters();
+    double const len = endM - startM;
+    totalDiffLen += len;
+    if (len > bestLen)
+    {
+      bestLen = len;
+      bestRunStart = runStartIdx;
+      bestRunEnd = endIdx;
+      haveBest = true;
+    }
+  };
+
+  for (size_t i = 0; i < m_routeSegments.size(); ++i)
+  {
+    auto const & s = m_routeSegments[i];
+    bool const diff = s.GetSegment().IsRealSegment() && !originFeatures.contains(key(s));
+    if (diff)
+    {
+      if (!inRun)
+      {
+        inRun = true;
+        runStartIdx = i;
+      }
+    }
+    else if (inRun)
+    {
+      closeRun(i - 1);
+      inRun = false;
+    }
+  }
+  if (inRun)
+    closeRun(m_routeSegments.size() - 1);
+
+  if (!haveBest || totalDiffLen < kMinAltDiffFraction * totalLenM)
+    return std::nullopt;
+
+  return GetMidpoint(bestRunStart, bestRunEnd);
+}
+
+m2::RectD RouteBase::GetLimitRect() const
+{
+  m2::RectD rect;
+  ForEachPoint([&rect](geometry::PointWithAltitude const & p) { rect.Add(p.GetPoint()); });
+  return rect;
+}
+
+size_t RouteBase::GetSubrouteCount() const
+{
+  return m_subrouteAttrs.size();
+}
+
+void RouteBase::GetSubrouteInfo(size_t subrouteIdx, vector<RouteSegment> & segments) const
+{
+  segments.clear();
+  SubrouteAttrs const & attrs = GetSubrouteAttrs(subrouteIdx);
+
+  CHECK_LESS_OR_EQUAL(attrs.GetEndSegmentIdx(), m_routeSegments.size(), ());
+
+  segments.reserve(attrs.GetSize());
+  for (size_t i = attrs.GetBeginSegmentIdx(); i < attrs.GetEndSegmentIdx(); ++i)
+    segments.push_back(m_routeSegments[i]);
+}
+
+RouteBase::SubrouteAttrs const & RouteBase::GetSubrouteAttrs(size_t subrouteIdx) const
+{
+  CHECK(IsValid(), ());
+  CHECK_LESS(subrouteIdx, m_subrouteAttrs.size(), ());
+  return m_subrouteAttrs[subrouteIdx];
+}
+
+void RouteBase::GetAltitudes(geometry::Altitudes & altitudes) const
+{
+  CHECK(!m_subrouteAttrs.empty(), ());
+
+  altitudes.clear();
+  altitudes.reserve(m_routeSegments.size() + 1);
+  ForEachPoint([&altitudes](geometry::PointWithAltitude const & p) { altitudes.push_back(p.GetAltitude()); });
+}
+
+traffic::SpeedGroup RouteBase::GetTraffic(size_t segmentIdx) const
+{
+  CHECK_LESS(segmentIdx, m_routeSegments.size(), ());
+  return m_routeSegments[segmentIdx].GetTraffic();
+}
+
+void RouteBase::GetTurnsForTesting(vector<TurnItem> & turns) const
+{
+  turns.clear();
+  for (auto const & s : m_routeSegments)
+    if (IsNormalTurn(s.GetTurn()))
+      turns.push_back(s.GetTurn());
+}
+
+double RouteBase::GetSegLenMeters(size_t segIdx) const
+{
+  CHECK_LESS(segIdx, m_routeSegments.size(), ());
+  return m_routeSegments[segIdx].GetDistFromBeginningMeters() -
+         (segIdx == 0 ? 0.0 : m_routeSegments[segIdx - 1].GetDistFromBeginningMeters());
+}
+
+void RouteBase::SetMwmsPartlyProhibitedForSpeedCams(vector<platform::CountryFile> && mwms)
+{
+  m_speedCamPartlyProhibitedMwms = std::move(mwms);
+}
+
+bool RouteBase::CrossMwmsPartlyProhibitedForSpeedCams() const
+{
+  return !m_speedCamPartlyProhibitedMwms.empty();
+}
+
+vector<platform::CountryFile> const & RouteBase::GetMwmsPartlyProhibitedForSpeedCams() const
+{
+  return m_speedCamPartlyProhibitedMwms;
+}
+
+////////////////////////////////////////////////////////////////////////////////////////
+// Route implementation (follow-state methods)
 
 double Route::GetDistanceFromBeginToSegmentMeters(size_t segIdx) const
 {
@@ -103,11 +311,6 @@ double Route::GetMercatorDistanceFromBegin() const
 
   double const distMerc = curIter.m_ind == 0 ? 0.0 : m_routeSegments[curIter.m_ind - 1].GetDistFromBeginningMerc();
   return distMerc + m_poly.GetDistFromCurPointToRoutePointMerc();
-}
-
-double Route::GetTotalTimeSec() const
-{
-  return m_routeSegments.empty() ? 0 : m_routeSegments.back().GetTimeFromBeginningSec();
 }
 
 double Route::GetCurrentTimeToEndSec() const
@@ -298,6 +501,34 @@ void Route::GetClosestTurnAfterIdx(size_t segIdx, TurnItem & turn) const
   CHECK(false, ("The last turn should be ReachedYourDestination."));
 }
 
+size_t Route::GetGuidePoints(std::vector<m2::PointD> & points) const
+{
+  double constexpr kAfterTurnM = 60.0;
+
+  double distanceToTurnM;
+  TurnItem turn;
+  GetNearestTurn(distanceToTurnM, turn);
+
+  auto const & poly = m_poly.GetPolyline();
+  auto const current = m_poly.GetCurrentIter();
+  points.clear();
+  points.push_back(current.m_pt);
+  for (size_t i = current.m_ind + 1; i <= turn.m_index && i < poly.GetSize(); ++i)
+    points.push_back(poly.GetPoint(i));
+  size_t const turnIdx = points.size() - 1;
+
+  double leftM = kAfterTurnM;
+  for (size_t i = turn.m_index + 1; i < poly.GetSize() && leftM > 0.0; ++i)
+  {
+    m2::PointD const prev = points.back();
+    m2::PointD const & next = poly.GetPoint(i);
+    double const lengthM = mercator::DistanceOnEarth(prev, next);
+    points.push_back(lengthM > leftM ? prev + (next - prev) * (leftM / lengthM) : next);
+    leftM -= lengthM;
+  }
+  return turnIdx;
+}
+
 void Route::GetNearestTurn(double & distanceToTurnMeters, TurnItem & turn) const
 {
   // Note. |m_poly.GetCurrentIter().m_ind| is a point index of last passed point at |m_poly|.
@@ -386,24 +617,46 @@ void Route::GetCurrentDirectionPoint(m2::PointD & pt) const
 
 void Route::SetRouteSegments(vector<RouteSegment> && routeSegments)
 {
-  vector<size_t> fakeSegmentIndexes;
-  m_routeSegments = std::move(routeSegments);
-  m_haveAltitudes = true;
-  for (size_t i = 0; i < m_routeSegments.size(); ++i)
-  {
-    if (m_haveAltitudes && m_routeSegments[i].GetJunction().GetAltitude() == geometry::kInvalidAltitude)
-      m_haveAltitudes = false;
+  RouteBase::SetRouteSegments(std::move(routeSegments));
+  UpdatePolyFakeIdx();
+  UpdateStepIndexes();
+}
 
-    if (!m_routeSegments[i].GetSegment().IsRealSegment())
-      fakeSegmentIndexes.push_back(i);
+void Route::RebuildFollowedPolyline()
+{
+  // Reconstruct the followed polyline from base segments + first subroute start. Used when promoting
+  // an alternative (RouteBase) to a followed Route.
+  if (m_routeSegments.empty() || m_subrouteAttrs.empty())
+  {
+    FollowedPolyline().Swap(m_poly);
+    return;
   }
 
-  m_poly.SetFakeSegmentIndexes(std::move(fakeSegmentIndexes));
+  std::vector<m2::PointD> pts;
+  pts.reserve(m_routeSegments.size() + 1);
+  ForEachPoint([&pts](geometry::PointWithAltitude const & p) { pts.push_back(p.GetPoint()); });
 
+  FollowedPolyline(pts.begin(), pts.end()).Swap(m_poly);
+  UpdatePolySubrouteIdx();
+  UpdatePolyFakeIdx();
+  UpdateStepIndexes();
+}
+
+void Route::UpdateStepIndexes()
+{
   m_stepSegIdxs.clear();
   for (size_t i = 0; i < m_routeSegments.size(); ++i)
     if (IsDisplayableTurn(i))
       m_stepSegIdxs.push_back(i);
+}
+
+void Route::UpdatePolyFakeIdx()
+{
+  std::vector<size_t> fakeIdx;
+  for (size_t i = 0; i < m_routeSegments.size(); ++i)
+    if (!m_routeSegments[i].GetSegment().IsRealSegment())
+      fakeIdx.push_back(i);
+  m_poly.SetFakeSegmentIndexes(std::move(fakeIdx));
 }
 
 bool Route::MoveIterator(location::GpsInfo const & info)
@@ -460,35 +713,6 @@ bool Route::MatchLocationToRoute(location::GpsInfo & location, location::RouteMa
   return false;
 }
 
-size_t Route::GetSubrouteCount() const
-{
-  return m_subrouteAttrs.size();
-}
-
-void Route::GetSubrouteInfo(size_t subrouteIdx, vector<RouteSegment> & segments) const
-{
-  segments.clear();
-  SubrouteAttrs const & attrs = GetSubrouteAttrs(subrouteIdx);
-
-  CHECK_LESS_OR_EQUAL(attrs.GetEndSegmentIdx(), m_routeSegments.size(), ());
-
-  for (size_t i = attrs.GetBeginSegmentIdx(); i < attrs.GetEndSegmentIdx(); ++i)
-    segments.push_back(m_routeSegments[i]);
-}
-
-Route::SubrouteAttrs const & Route::GetSubrouteAttrs(size_t subrouteIdx) const
-{
-  CHECK(IsValid(), ());
-  CHECK_LESS(subrouteIdx, m_subrouteAttrs.size(), ());
-  return m_subrouteAttrs[subrouteIdx];
-}
-
-Route::SubrouteSettings const Route::GetSubrouteSettings(size_t segmentIdx) const
-{
-  CHECK_LESS(segmentIdx, GetSubrouteCount(), ());
-  return SubrouteSettings(m_routingSettings, m_router, m_subrouteUid);
-}
-
 bool Route::IsSubroutePassed(size_t subrouteIdx) const
 {
   size_t const endSegmentIdx = GetSubrouteAttrs(subrouteIdx).GetEndSegmentIdx();
@@ -503,59 +727,6 @@ bool Route::IsSubroutePassed(size_t subrouteIdx) const
   double const finishToleranceM =
       segmentIdx == m_routeSegments.size() - 1 ? m_routingSettings.m_finishToleranceM : kOnEndToleranceM;
   return lengthMeters - passedDistanceMeters < finishToleranceM;
-}
-
-void Route::SetSubrouteUid(size_t segmentIdx, SubrouteUid subrouteUid)
-{
-  CHECK_LESS(segmentIdx, GetSubrouteCount(), ());
-  m_subrouteUid = subrouteUid;
-}
-
-void Route::GetAltitudes(geometry::Altitudes & altitudes) const
-{
-  altitudes.clear();
-
-  CHECK(!m_subrouteAttrs.empty(), ());
-  altitudes.push_back(m_subrouteAttrs.front().GetStart().GetAltitude());
-
-  for (auto const & s : m_routeSegments)
-    altitudes.push_back(s.GetJunction().GetAltitude());
-}
-
-traffic::SpeedGroup Route::GetTraffic(size_t segmentIdx) const
-{
-  CHECK_LESS(segmentIdx, m_routeSegments.size(), ());
-  return m_routeSegments[segmentIdx].GetTraffic();
-}
-
-void Route::GetTurnsForTesting(vector<TurnItem> & turns) const
-{
-  turns.clear();
-  for (auto const & s : m_routeSegments)
-    if (IsNormalTurn(s.GetTurn()))
-      turns.push_back(s.GetTurn());
-}
-
-double Route::GetSegLenMeters(size_t segIdx) const
-{
-  CHECK_LESS(segIdx, m_routeSegments.size(), ());
-  return m_routeSegments[segIdx].GetDistFromBeginningMeters() -
-         (segIdx == 0 ? 0.0 : m_routeSegments[segIdx - 1].GetDistFromBeginningMeters());
-}
-
-void Route::SetMwmsPartlyProhibitedForSpeedCams(vector<platform::CountryFile> && mwms)
-{
-  m_speedCamPartlyProhibitedMwms = std::move(mwms);
-}
-
-bool Route::CrossMwmsPartlyProhibitedForSpeedCams() const
-{
-  return !m_speedCamPartlyProhibitedMwms.empty();
-}
-
-vector<platform::CountryFile> const & Route::GetMwmsPartlyProhibitedForSpeedCams() const
-{
-  return m_speedCamPartlyProhibitedMwms;
 }
 
 std::string Route::DebugPrintTurns() const
@@ -824,11 +995,12 @@ RoadInfo GetRoadInfo(RouteSegment::RoadNameInfo const & road)
   info.m_destinationRef = ftypes::GetRoadShieldDisplayRef(road.m_destination_ref);
   info.m_destination = road.m_destination;
   info.m_isLink = road.m_isLink;
+  info.m_highwayClass = road.m_highwayClass;
   return info;
 }
 
 string DebugPrint(Route const & r)
 {
-  return DebugPrint(r.m_poly.GetPolyline());
+  return DebugPrint(r.GetPoly());
 }
 }  // namespace routing

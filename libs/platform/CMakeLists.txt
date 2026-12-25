@@ -45,6 +45,8 @@ set(SRC
   mwm_traits.hpp
   mwm_version.cpp
   mwm_version.hpp
+  online_mode.cpp
+  online_mode.hpp
   platform.cpp
   platform.hpp
   preferred_languages.cpp

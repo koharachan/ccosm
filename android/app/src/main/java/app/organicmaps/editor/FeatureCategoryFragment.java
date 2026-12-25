@@ -26,10 +26,18 @@ import app.organicmaps.widget.recycler.DividerItemDecorationWithPadding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class FeatureCategoryFragment
     extends BaseMwmRecyclerFragment<FeatureCategoryAdapter> implements FeatureCategoryAdapter.FooterListener
 {
+  private static final int MAX_QUICK_CATEGORIES = 10;
+  private static final String[] POPULAR_CATEGORIES = {
+      "amenity-restaurant", "amenity-cafe",    "shop-convenience",         "shop-supermarket", "amenity-toilets",
+      "amenity-pharmacy",   "amenity-parking", "amenity-charging_station", "amenity-bank",     "tourism-hotel"};
+
   private static final String NOTE_CONFIRMATION_SHOWN = "NoteConfirmationAlertWasShown";
   private static final String KEY_PENDING_NOTE_TEXT = "pending_note_text";
 
@@ -89,9 +97,8 @@ public class FeatureCategoryFragment
     FeatureCategory[] categories = makeFeatureCategoriesFromTypes(creatableTypes, true);
 
     // Hide recent categories during search
-    FeatureCategory[] recentCategories = query.isEmpty()
-                                           ? makeFeatureCategoriesFromTypes(Editor.nativeGetRecentCategories(), false)
-                                           : new FeatureCategory[0];
+    FeatureCategory[] recentCategories =
+        query.isEmpty() ? makeFeatureCategoriesFromTypes(getQuickCategories(), false) : new FeatureCategory[0];
 
     getAdapter().setCategories(categories, recentCategories);
     getRecyclerView().scrollToPosition(0);
@@ -103,12 +110,27 @@ public class FeatureCategoryFragment
   {
     String locale = Language.getDefaultLocale();
     String[] creatableTypes = Editor.nativeGetAllCreatableFeatureTypes(locale);
-    String[] recentTypes = Editor.nativeGetRecentCategories();
+    String[] recentTypes = getQuickCategories();
 
     FeatureCategory[] categories = makeFeatureCategoriesFromTypes(creatableTypes, true);
     FeatureCategory[] recentCategories = makeFeatureCategoriesFromTypes(recentTypes, false);
 
     return new FeatureCategoryAdapter(this, categories, recentCategories, mSelectedCategory);
+  }
+
+  /**
+   * @return recent categories followed by popular ones, so there is no need to search in the long list.
+   */
+  @NonNull
+  private static String[] getQuickCategories()
+  {
+    final Set<String> creatable =
+        new HashSet<>(Arrays.asList(Editor.nativeGetAllCreatableFeatureTypes(Language.getDefaultLocale())));
+    final Set<String> res = new LinkedHashSet<>(Arrays.asList(Editor.nativeGetRecentCategories()));
+    for (String type : POPULAR_CATEGORIES)
+      if (res.size() < MAX_QUICK_CATEGORIES && creatable.contains(type))
+        res.add(type);
+    return res.toArray(new String[0]);
   }
 
   @NonNull

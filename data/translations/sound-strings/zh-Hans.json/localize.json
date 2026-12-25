@@ -84,7 +84,7 @@
         "defaultMessage": "NULL"
     },
     "route_recalculating": {
-        "defaultMessage": "正在重新计算路线"
+        "defaultMessage": "您已偏离路线，正在重新规划路线"
     },
     "destination": {
         "defaultMessage": "即将到达目的地。"
@@ -451,5 +451,32 @@
     },
     "from_over_2_miles": {
         "defaultMessage": "超过两英里"
+    },
+    "speed_camera_limit": {
+        "defaultMessage": "前方有测速摄像头，限速%1$s"
+    },
+    "speed_limit": {
+        "defaultMessage": "当前道路限速%1$s"
+    },
+    "speeding": {
+        "defaultMessage": "您已超速，请减速慢行"
+    },
+    "use_the_left_lane": {
+        "defaultMessage": "请走最左侧车道。"
+    },
+    "use_the_left_lanes": {
+        "defaultMessage": "请走左侧%1$s条车道。"
+    },
+    "use_the_right_lane": {
+        "defaultMessage": "请走最右侧车道。"
+    },
+    "use_the_right_lanes": {
+        "defaultMessage": "请走右侧%1$s条车道。"
+    },
+    "use_the_lane_from_left": {
+        "defaultMessage": "请走左起第%1$s条车道。"
+    },
+    "use_the_middle_lanes": {
+        "defaultMessage": "请走中间车道。"
     }
 }

@@ -36,7 +36,9 @@ public:
   /// Sets a synchronous router, current route calculation will be cancelled
   /// @param router pointer to a router implementation
   /// @param finder pointer to a router for generated absent wmwms.
-  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder);
+  /// @param onlineRouter is used instead of |router| if the device is online, may be nullptr.
+  void SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                 std::unique_ptr<IRouter> && onlineRouter = {});
 
   /// Main method to calculate new route from startPt to finalPt with start direction
   /// Processed result will be passed to callback. Callback will be called at the GUI thread.
@@ -57,6 +59,8 @@ public:
   void SetGuidesTracks(GuidesTracks && guides);
   /// Interrupt routing and clear buffers
   void ClearState();
+  /// Forward to the underlying IRouter. See IRouter::SetActiveRoute.
+  void SetActiveRoute(size_t idx);
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj);
@@ -87,7 +91,7 @@ private:
                         RemoveRouteCallback const & onRemoveRoute, PointCheckCallback const & onPointCheck,
                         ProgressCallback const & onProgress, uint32_t timeoutSec);
 
-    void OnReady(std::shared_ptr<Route> route, RouterResultCode resultCode);
+    void OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode);
     void OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties);
     void OnRemoveRoute(RouterResultCode resultCode);
     void Cancel();
@@ -129,6 +133,7 @@ private:
   std::shared_ptr<RouterDelegateProxy> m_delegateProxy;
   std::shared_ptr<AbsentRegionsFinder> m_absentRegionsFinder;
   std::shared_ptr<IRouter> m_router;
+  std::shared_ptr<IRouter> m_onlineRouter;
 
   PointCheckCallback const m_pointCheckCallback;
   uint64_t m_routeCounter = 0;

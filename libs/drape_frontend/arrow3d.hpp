@@ -82,6 +82,11 @@ public:
   void SetShadowEnabled(bool enabled);
   void SetOutlineEnabled(bool enabled);
 
+  // Replaces the color of the style.
+  void SetColor(dp::Color const & color) { m_color = color; }
+  // Size of the unit of the mesh, it replaces the default size of the arrow.
+  void SetUnitSizeInPixels(double size) { m_unitSizeInPixels = size; }
+
   void Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
               bool routingMode);
 
@@ -104,6 +109,9 @@ private:
   m2::PointD m_position;
   double m_azimuth = 0.0;
   bool m_obsoletePosition = false;
+
+  std::optional<dp::Color> m_color;
+  double m_unitSizeInPixels = 0.0;
 
   dp::RenderState m_state;
 

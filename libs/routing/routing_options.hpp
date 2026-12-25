@@ -4,6 +4,7 @@
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "3party/skarupke/flat_hash_map.hpp"
 #include "boost/container_hash/hash.hpp"
@@ -51,6 +52,31 @@ private:
   OptionType m_options = 0;
   VehicleType m_vehicle = VehicleType::Car;
 };
+
+/// What the user wants the route to be optimized for. Values are stored in settings and mirrored in Java.
+enum class RoutePreference : uint8_t
+{
+  Recommended = 0,
+  PreferMotorways = 1,
+  AvoidMotorways = 2,
+  AvoidTolls = 3,
+  BigRoads = 4,
+  Fastest = 5,
+  Shortest = 6,
+  AvoidSteps = 7,
+  SmallRoads = 8,
+
+  Count
+};
+
+/// \returns preferences which make sense for |type|. Empty if they are not supported.
+std::vector<RoutePreference> GetSupportedRoutePreferences(VehicleType type);
+RoutePreference LoadRoutePreference(VehicleType type);
+/// Unsupported for |type| preference is ignored.
+void SaveRoutePreference(VehicleType type, RoutePreference preference);
+/// Adds an avoid option required by |preference|, if any.
+void ApplyRoutePreference(RoutePreference preference, RoutingOptions & options);
+std::string DebugPrint(RoutePreference preference);
 
 class RoutingOptionsClassifier
 {

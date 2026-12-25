@@ -30,14 +30,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
-import app.organicmaps.sdk.bookmarks.data.DistanceAndAzimut;
-import app.organicmaps.sdk.routing.RouteMarkData;
+import app.organicmaps.sdk.routing.RouteAlternatives;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.TransitRouteInfo;
-import app.organicmaps.sdk.routing.TransitStepInfo;
-import app.organicmaps.sdk.util.Distance;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
@@ -47,8 +44,6 @@ import app.organicmaps.widget.recycler.MultilineLayoutManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.google.android.material.textview.MaterialTextView;
-import java.util.LinkedList;
-import java.util.List;
 
 final class RoutingBottomMenuController implements View.OnClickListener
 {
@@ -86,6 +81,8 @@ final class RoutingBottomMenuController implements View.OnClickListener
   @NonNull
   private final ShapeableImageView mActionIcon;
   @NonNull
+  private final RouteCardsController mRouteCards;
+  @NonNull
   private final DotDividerItemDecoration mTransitViewDecorator;
 
   @Nullable
@@ -106,10 +103,11 @@ final class RoutingBottomMenuController implements View.OnClickListener
     MaterialTextView altitudeDifference = (MaterialTextView) getViewById(activity, frame, R.id.altitude_difference);
     MaterialTextView arrival = (MaterialTextView) getViewById(activity, frame, R.id.arrival);
     View actionFrame = getViewById(activity, frame, R.id.routing_action_frame);
+    View routeCardsPanel = getViewById(activity, frame, R.id.route_cards_panel);
 
     return new RoutingBottomMenuController(activity, altitudeChartFrame, timeElevationLine, transitFrame, error, start,
                                            altitudeChart, time, altitudeDifference, timeVehicle, arrival, actionFrame,
-                                           listener);
+                                           routeCardsPanel, listener);
   }
 
   @NonNull
@@ -125,7 +123,8 @@ final class RoutingBottomMenuController implements View.OnClickListener
                                       @NonNull ShapeableImageView altitudeChart, @NonNull MaterialTextView time,
                                       @NonNull MaterialTextView altitudeDifference,
                                       @NonNull MaterialTextView timeVehicle, @Nullable MaterialTextView arrival,
-                                      @NonNull View actionFrame, @Nullable RoutingBottomMenuListener listener)
+                                      @NonNull View actionFrame, @NonNull View routeCardsPanel,
+                                      @Nullable RoutingBottomMenuListener listener)
   {
     mContext = context;
     mAltitudeChartFrame = altitudeChartFrame;
@@ -139,6 +138,7 @@ final class RoutingBottomMenuController implements View.OnClickListener
     mTimeVehicle = timeVehicle;
     mArrival = arrival;
     mActionFrame = actionFrame;
+    mRouteCards = new RouteCardsController(context, routeCardsPanel);
     mActionMessage = actionFrame.findViewById(R.id.tv__message);
     mActionButton = actionFrame.findViewById(R.id.btn__my_position_use);
     mActionButton.setOnClickListener(this);
@@ -167,7 +167,7 @@ final class RoutingBottomMenuController implements View.OnClickListener
   {
     UiUtils.hide(mError, mActionFrame, mAltitudeChart, mTimeElevationLine, mTransitFrame);
 
-    if (!RoutingController.get().isVehicleRouterType() && !RoutingController.get().isRulerRouterType())
+    if (!RoutingController.get().isVehicleRouterType())
       showRouteAltitudeChart();
     showRoutingDetails();
     UiUtils.show(mAltitudeChartFrame);
@@ -180,11 +180,13 @@ final class RoutingBottomMenuController implements View.OnClickListener
   void hideAltitudeChartAndRoutingDetails()
   {
     UiUtils.hide(mAltitudeChartFrame, mTransitFrame);
+    mRouteCards.hide();
   }
 
   @SuppressLint("SetTextI18n")
   void showTransitInfo(@NonNull TransitRouteInfo info)
   {
+    mRouteCards.hide();
     UiUtils.hide(mError, mAltitudeChartFrame, mActionFrame);
     showStartButton(false);
     UiUtils.show(mTransitFrame);
@@ -206,57 +208,6 @@ final class RoutingBottomMenuController implements View.OnClickListener
     MaterialTextView distanceView = mTransitFrame.findViewById(R.id.total_distance);
     UiUtils.showIf(info.getTotalPedestrianTimeInSec() > 0, dotView, pedestrianIcon, distanceView);
     distanceView.setText(info.getTotalPedestrianDistance() + " " + info.getTotalPedestrianDistanceUnits());
-  }
-
-  @SuppressLint("SetTextI18n")
-  void showRulerInfo(@NonNull RouteMarkData[] points, Distance totalLength)
-  {
-    UiUtils.hide(mError, mAltitudeChartFrame, mActionFrame, mAltitudeChartFrame);
-    showStartButton(false);
-    UiUtils.show(mTransitFrame);
-    final RecyclerView rv = mTransitFrame.findViewById(R.id.transit_recycler_view);
-    if (points.length > 2)
-    {
-      UiUtils.show(rv);
-      final TransitStepAdapter adapter = new TransitStepAdapter();
-      rv.setLayoutManager(new MultilineLayoutManager(mTransitFrame.getLayoutDirection()));
-      rv.setNestedScrollingEnabled(false);
-      rv.removeItemDecoration(mTransitViewDecorator);
-      rv.addItemDecoration(mTransitViewDecorator);
-      rv.setAdapter(adapter);
-      adapter.setItems(pointsToRulerSteps(points));
-
-      scrollToBottom(rv);
-    }
-    else
-      UiUtils.hide(rv); // Show only distance between start and finish
-
-    MaterialTextView totalTimeView = mTransitFrame.findViewById(R.id.total_time);
-    totalTimeView.setText(mContext.getString(R.string.placepage_distance) + ": " + totalLength.mDistanceStr + " "
-                          + totalLength.getUnitsStr(mContext));
-
-    UiUtils.hide(mTransitFrame, R.id.dot);
-    UiUtils.hide(mTransitFrame, R.id.pedestrian_icon);
-    UiUtils.hide(mTransitFrame, R.id.total_distance);
-  }
-
-  // Create steps info to use in TransitStepAdapter.
-  private List<TransitStepInfo> pointsToRulerSteps(RouteMarkData[] points)
-  {
-    List<TransitStepInfo> transitSteps = new LinkedList<>();
-    for (int i = 1; i < points.length; i++)
-    {
-      RouteMarkData segmentStart = points[i - 1];
-      RouteMarkData segmentEnd = points[i];
-      DistanceAndAzimut dist = Framework.nativeGetDistanceAndAzimuthFromLatLon(segmentStart.mLat, segmentStart.mLon,
-                                                                               segmentEnd.mLat, segmentEnd.mLon, 0);
-      if (i > 1)
-        transitSteps.add(TransitStepInfo.intermediatePoint(i - 2));
-      transitSteps.add(
-          TransitStepInfo.ruler(dist.getDistance().mDistanceStr, dist.getDistance().getUnitsStr(mContext)));
-    }
-
-    return transitSteps;
   }
 
   void showAddStartFrame()
@@ -312,6 +263,7 @@ final class RoutingBottomMenuController implements View.OnClickListener
 
   private void showError(@NonNull String message)
   {
+    mRouteCards.hide();
     UiUtils.hide(mAltitudeChartFrame, mActionFrame, mTransitFrame);
     mError.setText(message);
     mError.setVisibility(View.VISIBLE);
@@ -373,20 +325,25 @@ final class RoutingBottomMenuController implements View.OnClickListener
     final RoutingInfo rinfo = RoutingController.get().getCachedRoutingInfo();
     if (rinfo == null)
     {
+      mRouteCards.hide();
       UiUtils.hide(mTimeElevationLine, mTimeVehicle);
       return;
     }
 
-    Spanned spanned = makeSpannedRoutingDetails(mContext, rinfo);
+    final String arrival = Utils.formatArrival(mContext, rinfo.totalTimeInSeconds);
+    RouteAlternatives.setArrivalText(arrival);
+
+    // Time and distance are shown in the cards.
+    final CharSequence details = mRouteCards.show() ? arrival : makeSpannedRoutingDetails(mContext, rinfo);
     if (RoutingController.get().isVehicleRouterType())
     {
       UiUtils.show(mTimeVehicle);
-      mTimeVehicle.setText(spanned);
+      mTimeVehicle.setText(details);
     }
     else
     {
       UiUtils.show(mTimeElevationLine);
-      mTime.setText(spanned);
+      mTime.setText(details);
     }
 
     if (mArrival != null)

@@ -8,6 +8,7 @@ import android.content.Context;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Surface;
 import androidx.annotation.NonNull;
@@ -19,6 +20,20 @@ public class LocationUtils
 
   private static final double DEFAULT_SPEED_MPS = 5;
   public static final String FUSED_PROVIDER = "fused";
+  private static final String EXTRA_SIMULATED = "simulated";
+
+  public static void markSimulated(@NonNull Location location)
+  {
+    final Bundle extras = new Bundle();
+    extras.putBoolean(EXTRA_SIMULATED, true);
+    location.setExtras(extras);
+  }
+
+  public static boolean isSimulated(@NonNull Location location)
+  {
+    final Bundle extras = location.getExtras();
+    return extras != null && extras.getBoolean(EXTRA_SIMULATED, false);
+  }
 
   /**
    * Correct compass angles due to display orientation.

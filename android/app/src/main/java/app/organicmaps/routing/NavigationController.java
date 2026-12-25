@@ -33,6 +33,8 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils;
 import app.organicmaps.widget.CurrentSpeedView;
+import app.organicmaps.widget.DirectionSignView;
+import app.organicmaps.widget.GuideBandView;
 import app.organicmaps.widget.LanesView;
 import app.organicmaps.widget.SpeedLimitView;
 import app.organicmaps.widget.menu.NavMenu;
@@ -47,6 +49,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final MaterialTextView mNextTurnDistance;
   private final MaterialTextView mCircleExit;
 
+  private final View mNextTurnContainer;
   private final View mNextNextTurnFrame;
   private final ImageView mNextNextTurnImage;
 
@@ -55,6 +58,12 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
   @NonNull
   private final LanesView mLanesView;
+  @NonNull
+  private final DirectionSignView mSignView;
+  @NonNull
+  private final GuideBandView mGuideBand;
+  @NonNull
+  private final View mPredictedLane;
   @NonNull
   private final SpeedLimitView mSpeedLimit;
   @NonNull
@@ -107,6 +116,12 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
     mLanesView = topFrame.findViewById(R.id.lanes);
 
+    mNextTurnContainer = topFrame.findViewById(R.id.nav_next_turn_container);
+    mSignView = topFrame.findViewById(R.id.direction_sign);
+    mGuideBand = topFrame.findViewById(R.id.guide_band);
+    mGuideBand.setSignView(mSignView);
+    mPredictedLane = topFrame.findViewById(R.id.lane_predicted);
+
     mSpeedLimit = topFrame.findViewById(R.id.nav_speed_limit);
     mCurrentSpeed = topFrame.findViewById(R.id.nav_current_speed);
 
@@ -125,6 +140,9 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
       final Insets safeDrawingInsets = windowInsets.getInsets(WindowInsetUtils.TYPE_SAFE_DRAWING);
       nextTurnContainer.setPadding(safeDrawingInsets.left, nextTurnContainer.getPaddingTop(),
                                    nextTurnContainer.getPaddingEnd(), nextTurnContainer.getPaddingBottom());
+      final ViewGroup.MarginLayoutParams signParams = (ViewGroup.MarginLayoutParams) mSignView.getLayoutParams();
+      signParams.leftMargin = safeDrawingInsets.left;
+      mSignView.setLayoutParams(signParams);
       navigationBarBackground.getLayoutParams().height = safeDrawingInsets.bottom;
       // The gesture navigation bar stays at the bottom in landscape
       // We need to add a background only above the nav menu
@@ -178,8 +196,21 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     else
       updateVehicle(info);
 
+    updateSign(info);
     updateStreetView(info);
     mNavMenu.update(info);
+  }
+
+  /// The sign replaces the usual panels because it has the same information.
+  private void updateSign(@NonNull RoutingInfo info)
+  {
+    final DirectionSign sign = Router.get() == Router.Vehicle ? DirectionSign.from(info) : null;
+    mSignView.setSign(sign, info.lanes, info.distToTurn.toString(mFrame.getContext()), info.nextCarDirection);
+    UiUtils.visibleIf(sign == null, mNextTurnContainer);
+    UiUtils.showIf(Framework.nativeIsLaneViewVisible(), mPredictedLane);
+    UiUtils.showIf(sign != null && sign.showBand(), mGuideBand);
+    if (sign != null)
+      UiUtils.hide(mLanesView);
   }
 
   private void updateStreetView(@NonNull RoutingInfo info)
@@ -188,7 +219,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     boolean hasStreet = !TextUtils.isEmpty(instruction);
     // Sic: don't use UiUtils.showIf() here because View.GONE breaks layout
     // https://github.com/organicmaps/organicmaps/issues/3732
-    UiUtils.visibleIf(hasStreet, mStreetFrame);
+    UiUtils.visibleIf(hasStreet && !mSignView.hasSign(), mStreetFrame);
     if (hasStreet)
       mNextStreet.setText(instruction);
     int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
@@ -200,6 +231,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
       final ViewGroup.MarginLayoutParams lanesParams = (ViewGroup.MarginLayoutParams) mLanesView.getLayoutParams();
       margin += lanesParams.topMargin + lanesParams.height;
     }
+    if (mSignView.hasSign())
+      margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding) + mSignView.getHeight();
     mMapButtonsViewModel.setTopButtonsMarginTop(margin);
   }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "routing/lanes/lane_info.hpp"
+
 #include "i18n/get_text_by_id.hpp"
 #include "platform/measurement_utils.hpp"
 
@@ -26,10 +28,21 @@ public:
   std::string GetTurnNotification(Notification const & notification) const;
 
   std::string GetRecalculatingNotification() const;
+  /// @return a whole phrase from sound-strings, for example "you_have_reached_the_destination".
+  std::string GetPhrase(std::string const & textId) const { return GetTextById(textId); }
 
   std::string GetOffRouteNotification(uint32_t distanceUnits, measurement_utils::Units lengthUnits) const;
 
-  std::string GetSpeedCameraNotification() const;
+  /// \param speedLimitUnits is a speed limit of the camera in user's units or 0 if it's unknown.
+  std::string GetSpeedCameraNotification(uint32_t speedLimitUnits) const;
+
+  /// @return an empty string if the locale has no text for it, as well as the methods below.
+  std::string GetSpeedLimitNotification(uint32_t speedLimitUnits) const;
+
+  std::string GetSpeedingNotification() const;
+
+  /// For example: "Use the left 2 lanes".
+  std::string GetLanesNotification(lanes::LanesInfo const & lanes) const;
 
   /// \brief Sets a locale.
   /// @param locale is a string representation of locale. For example "en", "ru", "zh-Hant" and so on.
@@ -46,6 +59,7 @@ public:
 private:
   std::string GetTextById(std::string const & textId) const;
   std::string GetTextByIdTrimmed(std::string const & textId) const;
+  std::string FormatNumber(std::string const & textId, uint32_t number) const;
 
   std::unique_ptr<platform::GetTextById> m_getCurLang;
 

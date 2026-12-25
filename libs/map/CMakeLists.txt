@@ -97,6 +97,7 @@ target_link_libraries(${PROJECT_NAME}
     i18n
     indexer
     kml
+    online_map
     platform
     routing
     routing_common

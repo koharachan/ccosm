@@ -1084,4 +1084,112 @@
     <string name="send_report">Send bug report</string>
     <string name="crash_explainer"><![CDATA[An error occurred in CoMaps. Please consider sending a bug report to our developers to help resolve the issue. All bug reports contain your current location and recent search history. Your emailed log file will be handled according to our <a href="https://www.comaps.app/privacy/">privacy policy</a>.]]></string>
     <string name="crash_enable_logging">You can also enable logging so that more information is available next time a crash occurs. Logs will remain on your device until you choose to send them. Logging can be turned back off in CoMaps Settings.</string>
+
+    <!-- Route alternatives and preferences -->
+    <string name="route_preference">Route preference</string>
+    <string name="route_preference_value">Route preference: %1$s</string>
+    <string name="route_preference_recommended">Recommended</string>
+    <string name="route_preference_motorways">Prefer freeways</string>
+    <string name="route_preference_no_motorways">Avoid freeways</string>
+    <string name="route_preference_no_tolls">Fewer tolls</string>
+    <string name="route_preference_big_roads">Main roads</string>
+    <string name="route_preference_small_roads">Small roads</string>
+    <string name="route_preference_fastest">Fastest</string>
+    <string name="route_preference_shortest">Shortest</string>
+    <string name="route_preference_no_steps">Avoid stairs</string>
+    <string name="route_label_recommended">Recommended</string>
+    <string name="route_label_fastest">Less time</string>
+    <string name="route_label_shortest">Shorter</string>
+    <string name="route_label_no_tolls">No tolls</string>
+    <string name="route_label_no_motorways">No freeways</string>
+    <string name="route_label_big_roads">Main roads</string>
+    <string name="route_label_small_roads">Small roads</string>
+    <string name="route_label_alternative">Option %1$d</string>
+    <string name="route_traffic_lights">Traffic lights: %1$d</string>
+    <!-- Number of the exit on a direction sign -->
+    <string name="sign_exit">Exit %1$s</string>
+    <!-- Before the arrow of the turn after the next one -->
+    <string name="sign_then">Then</string>
+    <string name="lane_view_title">Lane-level view</string>
+    <string name="lane_view_summary">Driving with the heading up. The lane of the car is a prediction</string>
+    <!-- Shown on the map while the lane of the car is guessed -->
+    <string name="lane_predicted">Predicted lane</string>
+    <string name="route_ascent">Ascent: %1$s</string>
+    <string name="arrival_today">Arrive at %1$s</string>
+    <string name="arrival_tomorrow">Arrive tomorrow at %1$s</string>
+    <string name="arrival_in_days">Arrive in %1$d days at %2$s</string>
+
+    <!-- Upload of navigation traces to OpenStreetMap -->
+    <string name="osm_trace_settings">Navigation traces</string>
+    <string name="osm_trace_settings_summary">Upload to OpenStreetMap, off by default</string>
+    <string name="osm_trace_upload">Upload traces after navigation</string>
+    <string name="osm_trace_upload_login">Log in to OpenStreetMap to turn it on</string>
+    <string name="osm_trace_upload_account">Account: %1$s</string>
+    <string name="osm_trace_visibility">Trace visibility</string>
+    <string name="osm_trace_visibility_private">Private: anonymous points, no time or order</string>
+    <string name="osm_trace_visibility_trackable">Trackable: anonymous points with time</string>
+    <string name="osm_trace_visibility_public">Public: listed under your name, points without time</string>
+    <string name="osm_trace_visibility_identifiable">Identifiable: listed under your name, points with time</string>
+    <string name="osm_trace_retry">Upload now</string>
+    <string name="osm_trace_retry_started">Upload started</string>
+    <string name="osm_trace_retry_disabled">Turn on the upload first</string>
+    <string name="osm_trace_pending">Saved on this device, not uploaded: %1$d</string>
+    <string name="osm_trace_title">%1$s navigation trace: %2$s → %3$s, %4$s</string>
+    <string name="osm_trace_description">Mode: %1$s; From: %2$s; To: %3$s; Distance: %4$s; Duration: %5$s; Start: %6$s; End: %7$s</string>
+    <string name="osm_trace_duration">%1$d h %2$d min</string>
+    <string name="osm_trace_mode_driving">Driving</string>
+    <string name="osm_trace_mode_cycling">Cycling</string>
+    <string name="osm_trace_mode_walking">Walking</string>
+    <string name="osm_trace_mode_transit">Public transport</string>
+    <string name="osm_trace_unnamed_place">Unnamed place</string>
+    <!-- SECTION: Voices -->
+    <string name="voice_title">Voice</string>
+    <string name="voice_auto">Automatic</string>
+    <string name="voice_auto_now">Automatic: %1$s</string>
+    <string name="voice_replaced">The chosen voice doesn\'t work, the built-in one is used</string>
+    <string name="voice_guide_title">No voice for your language</string>
+    <string name="voice_guide_message">Your device has no text-to-speech engine for this language. Choose another voice below, download an offline voice, or tap here to open the system speech settings.</string>
+    <string name="voice_details_title">Announce lanes and speed limits</string>
+    <string name="voice_details_summary">Recommended lanes, changes of the speed limit and speeding</string>
+    <string name="voice_model_title">Offline voice models</string>
+    <string name="voice_model_summary">Speak street names without the Internet and system engines</string>
+    <string name="voice_model_downloading">Downloading %1$s: %2$d%%. Tap to cancel.</string>
+    <string name="voice_model_download">Download %1$s, %2$s</string>
+    <string name="voice_model_delete">Delete %1$s</string>
+    <string name="voice_download_failed">Download failed. Try again to continue it.</string>
+    <string name="voice_import_title">Import a voice pack</string>
+    <string name="voice_import_summary">A zip file with voice.json</string>
+    <string name="voice_import_file">Choose a file</string>
+    <string name="voice_import_url">Download from a link</string>
+    <string name="voice_import_failed">Can\'t import the voice pack</string>
+    <string name="voice_remove_title">Delete this voice pack</string>
+    <string name="voice_api_title">OpenAI compatible speech server</string>
+    <string name="voice_api_summary">Texts of instructions, including street names, are sent to this server</string>
+    <string name="voice_api_url">Address, for example https://example.com/v1</string>
+    <string name="voice_api_model">Model</string>
+    <string name="voice_api_voice">Voice</string>
+    <string name="voice_api_key">API key (optional)</string>
+    <string name="voice_api_wrong_url">The address should start with https:// or http://</string>
+    <string name="editor_duplicates_title">Is it already on the map?</string>
+    <string name="editor_duplicates_message">There are similar places nearby:</string>
+    <string name="editor_duplicates_add">Add anyway</string>
+    <string name="photo">Photo</string>
+    <string name="photo_add">Add a photo (only on this device)</string>
+    <string name="photo_add_failed">Can’t add the photo</string>
+    <string name="photo_delete">Delete the photo?</string>
+    <string name="photo_online_title">Show photos from the Internet</string>
+    <string name="photo_online_summary">The location or the title of an opened place is sent to Wikimedia, Panoramax and Overpass API</string>
+  <string name="button_layer_online">Online map</string>
+  <string name="use_online_map">Use the online map now</string>
+  <string name="online_mode">Maps, search and routes</string>
+  <string name="online_mode_auto">Automatic: online when connected, offline maps otherwise</string>
+  <string name="online_mode_offline">Downloaded maps only</string>
+  <string name="online_router_url">Online routing server</string>
+  <string name="online_router_url_hint">Root address of a Valhalla server, or an OSRM address ending with /route/v1. Leave empty to use the public server. Start and destination are sent to this server.</string>
+  <string name="online_search_url">Online search server</string>
+  <string name="online_search_url_hint">Address of a Photon server. Leave empty to use the public server. Queries and the map position are sent to this server.</string>
+  <string name="online_map_source">Online map source</string>
+  <string name="online_map_custom">Custom server</string>
+  <string name="online_map_custom_hint">Address of a TileJSON file or a template with {z}/{x}/{y}. Supported schemas: OpenMapTiles and Shortbread.</string>
+  <string name="online_map_wrong_url">The address should start with https:// or http://</string>
 </resources>

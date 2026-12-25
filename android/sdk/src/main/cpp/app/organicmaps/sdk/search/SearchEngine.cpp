@@ -10,16 +10,23 @@
 
 #include "search/mode.hpp"
 #include "search/result.hpp"
+#include "search/utils.hpp"
 
+#include "indexer/categories_holder.hpp"
+#include "indexer/classificator.hpp"
+
+#include "platform/localization.hpp"
 #include "platform/network_policy.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
 #include "base/logging.hpp"
+#include "base/string_utils.hpp"
 
 #include "defines.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <memory>
 #include <vector>
@@ -153,6 +160,21 @@ jobjectArray BuildSearchResults(vector<search::ProductInfo> const & productInfo,
     env->SetObjectArrayElement(jResults, i, jRes.get());
   }
   return jResults;
+}
+
+/// @param tags keys and values one by one.
+std::vector<std::pair<std::string, std::string>> ToTags(JNIEnv * env, jobjectArray tags)
+{
+  std::vector<std::pair<std::string, std::string>> res;
+  jsize const count = env->GetArrayLength(tags);
+  for (jsize i = 0; i + 1 < count; i += 2)
+  {
+    jni::TScopedLocalRef key(env, env->GetObjectArrayElement(tags, i));
+    jni::TScopedLocalRef value(env, env->GetObjectArrayElement(tags, i + 1));
+    res.emplace_back(jni::ToNativeString(env, static_cast<jstring>(key.get())),
+                     jni::ToNativeString(env, static_cast<jstring>(value.get())));
+  }
+  return res;
 }
 
 void OnResults(Results results, vector<search::ProductInfo> const & productInfo, jlong timestamp, bool isMapAndTable,
@@ -367,5 +389,67 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeUpdate
                                                                                                         jclass clazz)
 {
   g_framework->NativeFramework()->UpdateViewport(g_results);
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeShowPlace(JNIEnv * env, jclass, jdouble lat,
+                                                                                    jdouble lon, jstring name,
+                                                                                    jstring address, jobjectArray tags,
+                                                                                    jboolean moveMap)
+{
+  Framework::OnlinePlace place{
+      {lat, lon}, jni::ToNativeString(env, name), jni::ToNativeString(env, address), ToTags(env, tags)};
+  g_framework->NativeFramework()->ShowOnlinePlace(place, moveMap);
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeSetMapResults(JNIEnv * env, jclass,
+                                                                                        jdoubleArray latLons,
+                                                                                        jobjectArray names,
+                                                                                        jobjectArray tags)
+{
+  auto const count = static_cast<size_t>(env->GetArrayLength(names));
+  std::vector<jdouble> coords(count * 2);
+  env->GetDoubleArrayRegion(latLons, 0, static_cast<jsize>(coords.size()), coords.data());
+  auto const types = ToTags(env, tags);
+
+  std::vector<Framework::OnlinePlace> places(count);
+  for (size_t i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef name(env, env->GetObjectArrayElement(names, static_cast<jsize>(i)));
+    places[i] = {{coords[2 * i], coords[2 * i + 1]},
+                 jni::ToNativeString(env, static_cast<jstring>(name.get())),
+                 {} /* address */,
+                 {types[i]}};
+  }
+  g_framework->NativeFramework()->SetOnlineSearchResults(places);
+}
+
+JNIEXPORT jobjectArray JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeGetCategoryTags(JNIEnv * env, jclass,
+                                                                                                  jstring name,
+                                                                                                  jstring locale)
+{
+  std::string category = jni::ToNativeString(env, name);
+  strings::Trim(category);
+  std::vector<std::string> tags;
+  for (uint32_t const type :
+       search::GetCategoryTypes(category, jni::ToNativeString(env, locale), GetDefaultCategories()))
+  {
+    // Types like "amenity-parking-multi-storey" are found by their first two levels.
+    auto const path = classif().GetFullObjectNamePath(type);
+    if (path.size() < 2)
+      continue;
+    std::string const tag = path[0] + ":" + path[1];
+    if (std::find(tags.begin(), tags.end(), tag) == tags.end())
+      tags.push_back(tag);
+  }
+  return jni::ToJavaStringArray(env, tags);
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_search_SearchEngine_nativeGetTypeName(JNIEnv * env, jclass,
+                                                                                         jstring key, jstring value)
+{
+  auto const type = classif().GetTypeByPathSafe({jni::ToNativeString(env, key), jni::ToNativeString(env, value)});
+  return jni::ToJavaString(env, type == IndexAndTypeMapping::INVALID_TYPE
+                                    ? std::string()
+                                    : platform::GetLocalizedTypeName(classif().GetReadableObjectName(type)));
 }
 }  // extern "C"

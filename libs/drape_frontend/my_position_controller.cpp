@@ -165,6 +165,17 @@ double CalculateZoomByDistanceToTurn(double distance, bool isPerspectiveAllowed)
   return zoom / vs;
 }
 
+double CalculateLaneViewZoom(double distanceToTurn)
+{
+  double constexpr kNearScale = 0.11;
+  double constexpr kFarScale = 0.17;
+  double constexpr kNearM = 100.0;
+  double constexpr kFarM = 400.0;
+  double const distance = distanceToTurn >= 0.0 ? distanceToTurn : kFarM;
+  double const t = std::clamp((distance - kNearM) / (kFarM - kNearM), 0.0, 1.0);
+  return (kNearScale + (kFarScale - kNearScale) * t) / GetVisualScale();
+}
+
 double CalculateAutoZoom(double speedMpS, double distanceToTurn, bool isPerspectiveAllowed)
 {
   double const zoomByDistance = CalculateZoomByDistanceToTurn(distanceToTurn, isPerspectiveAllowed);
@@ -494,7 +505,12 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info,
   m_errorRadius = rect.SizeX() * 0.5;
   m_horizontalAccuracy = info.m_horizontalAccuracy;
 
-  if (navigationContext.m_distanceToNextTurn >= 0.0 || navigationContext.m_speedLimit >= 0.0)
+  if (m_isLaneView)
+  {
+    m_autoScale2d = m_autoScale3d =
+        m_errorRadius / info.m_horizontalAccuracy * CalculateLaneViewZoom(navigationContext.m_distanceToNextTurn);
+  }
+  else if (navigationContext.m_distanceToNextTurn >= 0.0 || navigationContext.m_speedLimit >= 0.0)
   {
     double const mercatorPerMeter = m_errorRadius / info.m_horizontalAccuracy;
     m_autoScale2d =
@@ -703,7 +719,8 @@ bool MyPositionController::UpdateViewportWithAutoZoom()
 }
 
 void MyPositionController::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
-                                  ScreenBase const & screen, int zoomLevel, FrameValues const & frameValues)
+                                  ScreenBase const & screen, int zoomLevel, FrameValues const & frameValues,
+                                  bool renderShape)
 {
   CheckNotFollowRouting();
 
@@ -732,7 +749,7 @@ void MyPositionController::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<
     m_shape->SetAccuracy(static_cast<float>(m_errorRadius));
     m_shape->SetRoutingMode(IsInRouting());
 
-    if (!m_hints.m_screenshotMode)
+    if (!m_hints.m_screenshotMode && renderShape)
     {
       m_shape->RenderAccuracy(context, mng, screen, zoomLevel, frameValues);
       m_shape->RenderMyPosition(context, mng, screen, zoomLevel, frameValues);
@@ -918,7 +935,10 @@ m2::PointD MyPositionController::GetRoutingRotationPixelCenter() const
   double x = m_visiblePixelRect.Center().x;
   if (m_enablePerspectiveInRouting && ScreenBase::IsCarNavigationView())
     x = std::clamp(m_pixelRect.Center().x, m_visiblePixelRect.minX(), m_visiblePixelRect.maxX());
-  return {x, m_visiblePixelRect.maxY() - m_positionRoutingOffsetY};
+  // The compass around the car should be above the bottom panel.
+  double const offsetY =
+      m_isLaneView ? std::max(m_positionRoutingOffsetY, 0.25 * m_visiblePixelRect.SizeY()) : m_positionRoutingOffsetY;
+  return {x, m_visiblePixelRect.maxY() - offsetY};
 }
 
 void MyPositionController::UpdateRoutingOffsetY(bool useDefault, int offsetY)

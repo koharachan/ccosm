@@ -73,6 +73,9 @@ public:
   RouteMarkData const & GetMarkData() const { return m_markData; }
   void SetMarkData(RouteMarkData && data);
 
+  /// Localized arrival time, it's shown below the title.
+  void SetArrivalText(std::string const & text);
+
   drape_ptr<TitlesInfo> GetTitleDecl() const override;
 
   drape_ptr<ColoredSymbolZoomInfo> GetColoredSymbols() const override;
@@ -85,6 +88,7 @@ public:
 private:
   RouteMarkData m_markData;
   dp::TitleDecl m_titleDecl;
+  std::string m_arrivalText;
   bool m_followingMode = false;
 };
 

@@ -49,6 +49,19 @@ public enum Mode
       IsolinesManager.setEnabled(isEnabled);
     }
   },
+  ONLINE {
+    @Override
+    public boolean isEnabled(@NonNull Context context)
+    {
+      return Framework.nativeIsOnlineMapEnabled();
+    }
+
+    @Override
+    public void setEnabled(@NonNull Context context, boolean isEnabled)
+    {
+      Framework.nativeSetOnlineMapEnabled(isEnabled);
+    }
+  },
   OUTDOORS {
     @Override
     public boolean isEnabled(@NonNull Context context)

@@ -49,6 +49,7 @@ public:
     FlushSubrouteMarkers,
     FollowRoute,
     DeactivateRouteFollowing,
+    SetLaneRoad,
     SetSubrouteVisibility,
     AddRoutePreviewSegment,
     RemoveRoutePreviewSegment,

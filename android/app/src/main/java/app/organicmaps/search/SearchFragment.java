@@ -31,6 +31,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.search.OnlineSearch;
 import app.organicmaps.sdk.search.SearchEngine;
 import app.organicmaps.sdk.search.SearchListener;
 import app.organicmaps.sdk.search.SearchRecents;
@@ -198,7 +199,8 @@ public class SearchFragment extends BaseMwmFragment implements SearchListener, C
 
   private static boolean doShowDownloadSuggest()
   {
-    return (MapManager.nativeGetDownloadedCount() == 0 && !MapManager.nativeIsDownloading());
+    return (!OnlineSearch.isOnline() && MapManager.nativeGetDownloadedCount() == 0
+            && !MapManager.nativeIsDownloading());
   }
 
   private void showDownloadSuggest()

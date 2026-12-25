@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto">
+
+  <SwitchPreferenceCompat
+    android:defaultValue="false"
+    android:key="@string/pref_osm_trace_upload"
+    android:persistent="false"
+    android:title="@string/osm_trace_upload"
+    android:widgetLayout="@layout/preference_switch"
+    app:icon="@drawable/ic_track_recording_on"
+    app:singleLineTitle="false" />
+
+  <ListPreference
+    android:entries="@array/osm_trace_visibility"
+    android:entryValues="@array/osm_trace_visibility_values"
+    android:key="@string/pref_osm_trace_visibility"
+    android:persistent="false"
+    android:summary="%s"
+    android:title="@string/osm_trace_visibility"
+    app:icon="@drawable/ic_profile"
+    app:singleLineTitle="false" />
+
+  <Preference
+    android:key="@string/pref_osm_trace_retry"
+    android:title="@string/osm_trace_retry"
+    app:icon="@drawable/ic_download"
+    app:singleLineTitle="false" />
+
+</androidx.preference.PreferenceScreen>

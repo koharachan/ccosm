@@ -213,6 +213,11 @@ public class Framework
   @Nullable
   public static native RoutingInfo nativeGetRouteFollowingInfo();
 
+  /// The route from the current position to a bit after the next turn.
+  /// @return Index of the turn and then x and y of every point in pixels of the map view.
+  @Nullable
+  public static native float[] nativeGetGuidePoints();
+
   public static native double nativeGetRoadSpeedLimit(double lat, double lon, double bearingDeg);
   public static native void nativeResetRoadSpeedLimit();
 
@@ -309,6 +314,13 @@ public class Framework
 
   public static native void nativeSetAutoZoomEnabled(boolean enabled);
 
+  public static native boolean nativeGetLaneViewEnabled();
+
+  public static native void nativeSetLaneViewEnabled(boolean enabled);
+
+  /// @return true if lanes of the road are shown on the map. The position on a lane is a prediction.
+  public static native boolean nativeIsLaneViewVisible();
+
   public static native void nativeSetTransitSchemeEnabled(boolean enabled);
 
   public static native void nativeSaveSettingSchemeEnabled(boolean enabled);
@@ -318,6 +330,21 @@ public class Framework
   public static native void nativeSetIsolinesLayerEnabled(boolean enabled);
 
   public static native boolean nativeIsIsolinesLayerEnabled();
+
+  public static native void nativeSetOnlineMapEnabled(boolean enabled);
+
+  public static native boolean nativeIsOnlineMapEnabled();
+
+  /// @param url root of a Valhalla server or an OSRM url with "/route/v1", empty string returns the default server.
+  public static native void nativeSetOnlineRouterUrl(@NonNull String url);
+
+  @NonNull
+  public static native String nativeGetOnlineRouterUrl();
+
+  public static native void nativeSetOnlineMapUrl(@NonNull String url);
+
+  @NonNull
+  public static native String nativeGetOnlineMapUrl();
 
   public static native void nativeSetOutdoorsLayerEnabled(boolean enabled);
 

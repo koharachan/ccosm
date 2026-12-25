@@ -12,6 +12,7 @@ import app.organicmaps.R;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.routing.RoutingController;
+import app.organicmaps.sdk.search.OnlineSearch;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ConnectionState;
 import app.organicmaps.sdk.util.StringUtils;
@@ -136,7 +137,9 @@ public class OnmapDownloader implements MwmActivity.LeftAnimationTrackListener
                           || mCurrentCountry.status == CountryItem.STATUS_APPLYING);
       boolean failed = (mCurrentCountry.status == CountryItem.STATUS_FAILED);
 
-      showFrame = (enqueued || progress || failed || mCurrentCountry.status == CountryItem.STATUS_DOWNLOADABLE);
+      // Downloaded maps are not needed online.
+      showFrame = (enqueued || progress || failed
+                   || (mCurrentCountry.status == CountryItem.STATUS_DOWNLOADABLE && !OnlineSearch.isOnline()));
 
       if (showFrame)
       {

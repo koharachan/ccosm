@@ -1,5 +1,7 @@
 #include "routing/async_router.hpp"
 
+#include "platform/online_mode.hpp"
+
 #include "routing/absent_regions_finder.hpp"
 #include "routing/route.hpp"
 
@@ -36,7 +38,7 @@ AsyncRouter::RouterDelegateProxy::RouterDelegateProxy(ReadyCallbackOwnership con
   m_delegate.SetTimeout(timeoutSec);
 }
 
-void AsyncRouter::RouterDelegateProxy::OnReady(std::shared_ptr<Route> route, RouterResultCode resultCode)
+void AsyncRouter::RouterDelegateProxy::OnReady(std::shared_ptr<RoutesResult> result, RouterResultCode resultCode)
 {
   if (!m_onReadyOwnership)
     return;
@@ -45,7 +47,7 @@ void AsyncRouter::RouterDelegateProxy::OnReady(std::shared_ptr<Route> route, Rou
     if (m_delegate.IsCancelled())
       return;
   }
-  m_onReadyOwnership(std::move(route), resultCode);
+  m_onReadyOwnership(std::move(result), resultCode);
 }
 
 void AsyncRouter::RouterDelegateProxy::OnNeedMoreMaps(uint64_t routeId, std::set<std::string> const & absentCounties)
@@ -162,13 +164,15 @@ AsyncRouter::~AsyncRouter()
   m_thread.join();
 }
 
-void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder)
+void AsyncRouter::SetRouter(std::unique_ptr<IRouter> && router, std::unique_ptr<AbsentRegionsFinder> && finder,
+                            std::unique_ptr<IRouter> && onlineRouter)
 {
   unique_lock ul(m_guard);
 
   ResetDelegate();
 
   m_router = std::move(router);
+  m_onlineRouter = std::move(onlineRouter);
   m_absentRegionsFinder = std::move(finder);
 }
 
@@ -207,6 +211,13 @@ void AsyncRouter::ClearState()
   m_threadCondVar.notify_one();
 
   ResetDelegate();
+}
+
+void AsyncRouter::SetActiveRoute(size_t idx)
+{
+  lock_guard ul(m_guard);
+  if (m_router)
+    m_router->SetActiveRoute(idx);
 }
 
 // static
@@ -285,6 +296,7 @@ void AsyncRouter::CalculateRoute()
   bool adjustToPrevRoute = false;
   std::shared_ptr<AbsentRegionsFinder> absentRegionsFinder;
   std::shared_ptr<IRouter> router;
+  std::shared_ptr<IRouter> onlineRouter;
   uint64_t routeId = 0;
   std::string routerName;
 
@@ -305,6 +317,7 @@ void AsyncRouter::CalculateRoute()
     adjustToPrevRoute = m_adjustToPrevRoute;
     delegateProxy = m_delegateProxy;
     router = m_router;
+    onlineRouter = m_onlineRouter;
     absentRegionsFinder = m_absentRegionsFinder;
     routeId = ++m_routeCounter;
     routerName = router->GetName();
@@ -312,7 +325,7 @@ void AsyncRouter::CalculateRoute()
     m_guides.clear();
   }
 
-  auto route = std::make_shared<Route>(router->GetName(), routeId);
+  auto result = std::make_shared<RoutesResult>(router->GetName(), routeId);
   RouterResultCode code = RouterResultCode::NoError;
 
   base::Timer timer;
@@ -323,37 +336,68 @@ void AsyncRouter::CalculateRoute()
     LOG(LINFO, ("Calculating the route of direct length", checkpoints.GetSummaryLengthBetweenPointsMeters(),
                 "m. checkpoints:", checkpoints, "startDirection:", startDirection, "router name:", router->GetName()));
 
+    bool noOnlineRoute = false;
+    if (onlineRouter && platform::IsOnline())
+    {
+      code = onlineRouter->CalculateRoute(checkpoints, startDirection, adjustToPrevRoute, delegateProxy->GetDelegate(),
+                                          *result);
+      LogCode(code, timer.ElapsedSeconds());
+      if (code == RouterResultCode::NoError || code == RouterResultCode::Cancelled)
+      {
+        GetPlatform().RunTask(Platform::Thread::Gui, [delegateProxy, result, code]()
+        {
+          if (code == RouterResultCode::NoError)
+            delegateProxy->OnReady(result, code);
+          else
+            delegateProxy->OnRemoveRoute(code);
+        });
+        return;
+      }
+      // Downloaded maps are used if the server is not available or doesn't know the route.
+      noOnlineRoute = code == RouterResultCode::RouteNotFound;
+      *result = RoutesResult(router->GetName(), routeId);
+      code = RouterResultCode::NoError;
+    }
+
     // Can be nullptr for the Ruler router.
     if (absentRegionsFinder)
       code = absentRegionsFinder->GenerateAbsentRegions(checkpoints, delegateProxy->GetDelegate());
 
     if (code == RouterResultCode::NoError)
       code =
-          router->CalculateRoute(checkpoints, startDirection, adjustToPrevRoute, delegateProxy->GetDelegate(), *route);
+          router->CalculateRoute(checkpoints, startDirection, adjustToPrevRoute, delegateProxy->GetDelegate(), *result);
+
+    // There is no sense to ask for maps, the server has data for the whole world.
+    if (noOnlineRoute && code != RouterResultCode::NoError && code != RouterResultCode::Cancelled)
+    {
+      code = RouterResultCode::RouteNotFound;
+      absentRegionsFinder.reset();
+    }
 
     router->SetGuides({});
     elapsedSec = timer.ElapsedSeconds();  // routing build time
     LogCode(code, elapsedSec);
-    LOG(LINFO, ("ETA:", route->GetTotalTimeSec(), "sec."));
+    if (result->IsValid())
+      LOG(LINFO, ("ETA:", result->GetActive().GetTotalTimeSec(), "sec."));
   }
   catch (RootException const & e)
   {
     code = RouterResultCode::InternalError;
     LOG(LERROR, ("Exception happened while calculating route:", e.Msg()));
-    // Note. After call of this method |route| should be used only on ui thread.
-    // And |route| should stop using on routing background thread, in this method.
+    // Note. After call of this method |result| should be used only on ui thread.
+    // And |result| should stop using on routing background thread, in this method.
     GetPlatform().RunTask(Platform::Thread::Gui,
-                          [delegateProxy, route, code]() { delegateProxy->OnReady(route, code); });
+                          [delegateProxy, result, code]() { delegateProxy->OnReady(result, code); });
     return;
   }
 
   // Draw route without waiting network latency.
   if (code == RouterResultCode::NoError)
   {
-    // Note. After call of this method |route| should be used only on ui thread.
-    // And |route| should stop using on routing background thread, in this method.
+    // Note. After call of this method |result| should be used only on ui thread.
+    // And |result| should stop using on routing background thread, in this method.
     GetPlatform().RunTask(Platform::Thread::Gui,
-                          [delegateProxy, route, code]() { delegateProxy->OnReady(route, code); });
+                          [delegateProxy, result, code]() { delegateProxy->OnReady(result, code); });
   }
 
   AbsentRegionsFinder::RegionsSetT absent;

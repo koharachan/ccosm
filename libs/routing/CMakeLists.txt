@@ -20,6 +20,8 @@ set(SRC
   lanes/lane_info.hpp
   lanes/lane_way.cpp
   lanes/lane_way.hpp
+  lanes/lane_road.cpp
+  lanes/lane_road.hpp
   lanes/lanes_parser.cpp
   lanes/lanes_parser.hpp
   lanes/lanes_recommendation.cpp
@@ -105,6 +107,8 @@ set(SRC
   nearest_edge_finder.hpp
   opening_hours_serdes.cpp
   opening_hours_serdes.hpp
+  online_router.cpp
+  online_router.hpp
   pedestrian_directions.cpp
   pedestrian_directions.hpp
   position_accumulator.cpp
@@ -133,6 +137,8 @@ set(SRC
   route.cpp
   route.hpp
   route_point.hpp
+  route_summary.cpp
+  route_summary.hpp
   route_weight.cpp
   route_weight.hpp
   router.cpp
@@ -204,6 +210,7 @@ target_link_libraries(${PROJECT_NAME}
     coding
     geometry
     i18n
+    cppjansson
     indexer
     kml
     platform

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Widget.Material3.CardView.Outlined"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content"
+  android:layout_marginHorizontal="@dimen/margin_quarter"
+  android:minWidth="120dp"
+  app:cardBackgroundColor="@android:color/transparent">
+
+  <LinearLayout
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minWidth="120dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="@dimen/margin_half_plus"
+    android:paddingVertical="@dimen/margin_half">
+
+    <com.google.android.material.textview.MaterialTextView
+      android:id="@+id/route_card_label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:textAppearance="@style/MwmTextAppearance.Body4"
+      tools:text="Recommended" />
+
+    <com.google.android.material.textview.MaterialTextView
+      android:id="@+id/route_card_time"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:textAppearance="@style/MwmTextAppearance.Body1"
+      android:textStyle="bold"
+      tools:text="2 h 25 min" />
+
+    <LinearLayout
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:orientation="horizontal">
+
+      <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/route_card_distance"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textAppearance="@style/MwmTextAppearance.Body3"
+        tools:text="207 km" />
+
+      <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/route_card_extra"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/margin_half"
+        android:drawablePadding="2dp"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:textAppearance="@style/MwmTextAppearance.Body3"
+        tools:text="24" />
+    </LinearLayout>
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

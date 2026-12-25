@@ -5,6 +5,7 @@
 #include "map/transit/transit_display.hpp"
 
 #include "routing/route.hpp"
+#include "routing/route_summary.hpp"
 #include "routing/router.hpp"
 #include "routing/router_delegate.hpp"
 #include "routing/routing_callbacks.hpp"
@@ -15,6 +16,7 @@
 #include "storage/storage_defines.hpp"
 
 #include "drape_frontend/drape_engine_safe_ptr.hpp"
+#include "drape_frontend/lane_geometry.hpp"
 
 #include "drape/drape_global.hpp"
 #include "drape/pointers.hpp"
@@ -201,6 +203,12 @@ public:
   void FollowRoute();
   void CloseRouting(bool removeRoutePoints);
   void GetRouteFollowingInfo(routing::FollowingInfo & info) const;
+  size_t GetGuidePoints(std::vector<m2::PointD> & points) const;
+
+  /// Lanes of the road are shown during the heading-up car navigation.
+  static bool IsLaneViewEnabled();
+  void SetLaneViewEnabled(bool enabled);
+  bool IsLaneViewVisible() const;
 
   // Speed limit of the road nearest to the position, matched against |bearingDeg|.
   // @returns m/s, 0 for "no limit" (maxspeed=none), -1 if unknown.
@@ -218,6 +226,12 @@ public:
   void SetLastUsedRouter(routing::RouterType type);
   // Sound notifications for turn instructions.
   void EnableTurnNotifications(bool enable) { m_routingSession.EnableTurnNotifications(enable); }
+  std::string GetTurnNotificationsPhrase(std::string const & textId) const
+  {
+    return m_routingSession.GetTurnNotificationsPhrase(textId);
+  }
+  /// Enables announcements of lanes and speed limits.
+  void EnableDetailedNotifications(bool enable) { m_routingSession.EnableDetailedNotifications(enable); }
   bool AreTurnNotificationsEnabled() const { return m_routingSession.AreTurnNotificationsEnabled(); }
   /// \brief Sets a locale for TTS.
   /// \param locale is a string with locale code. For example "en", "ru", "zh-Hant" and so on.
@@ -269,8 +283,19 @@ public:
 
   void CheckLocationForRouting(location::GpsInfo const & info);
   void CallRouteBuilded(routing::RouterResultCode code, storage::CountriesSet const & absentCountries);
-  void OnBuildRouteReady(routing::Route const & route, routing::RouterResultCode code);
-  void OnRebuildRouteReady(routing::Route const & route, routing::RouterResultCode code);
+  void OnBuildRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
+  void OnRebuildRouteReady(routing::RoutesResult const & result, routing::RouterResultCode code);
+
+  /// Descriptions of all built routes, the selected one included.
+  std::vector<routing::RouteSummary> const & GetRouteSummaries() const { return m_routeSummaries; }
+  size_t GetSelectedRouteIndex() const { return m_selectedRouteIdx; }
+  /// \returns false if there is no such alternative or it's too late to change the route.
+  bool SelectRoute(size_t idx);
+  /// Selects an alternative route which is closer than |radius| to |pt|, both are in mercator.
+  bool SelectRouteByPoint(m2::PointD const & pt, double radius);
+  /// Shows localized |text| near the finish point.
+  void SetArrivalText(std::string const & text);
+
   void OnNeedMoreMaps(uint64_t routeId, storage::CountriesSet const & absentCountries);
   void OnRemoveRoute(routing::RouterResultCode code);
   void OnRoutePointPassed(RouteMarkType type, size_t intermediateIndex);
@@ -360,7 +385,11 @@ private:
   void SetRouterImpl(routing::RouterType type);
 
   /// \returns true if the route has warnings.
-  bool InsertRoute(routing::Route const & route);
+  bool InsertRoute(routing::RoutesResult const & result);
+
+  void InsertAlternativeRoutes(routing::RoutesResult const & result);
+  void RemoveAlternativeRoutes();
+  void UpdateRouteSummaries(routing::RoutesResult const & result);
 
   struct RoadInfo
   {
@@ -431,11 +460,26 @@ private:
   extrapolation::Extrapolator m_extrapolator;
 
   std::vector<dp::DrapeID> m_drapeSubroutes;
+
+  void UpdateLaneRoad(routing::RouteBase const & route);
+  void RemoveLaneRoad();
+  bool IsLeftHandTraffic(m2::PointD const & point) const;
+
+  mutable std::mutex m_laneRoadMutex;
+  std::shared_ptr<df::LaneRoad const> m_laneRoad;
+  std::unique_ptr<df::LaneGeometry> m_laneGeometry;
+  /// Lanes from the server for the segments of the last online route.
+  std::vector<routing::RouteSegment::RoadLanes> m_onlineLanes;
+  size_t m_onlineLanesRoute = 0;
+  std::vector<dp::DrapeID> m_drapeAlternatives;
   mutable std::mutex m_drapeSubroutesMutex;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 
   TransitRouteInfo m_transitRouteInfo;
+
+  std::vector<routing::RouteSummary> m_routeSummaries;
+  size_t m_selectedRouteIdx = 0;
 
   struct RoutePointsTransaction
   {

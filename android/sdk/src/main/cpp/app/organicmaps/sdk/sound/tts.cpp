@@ -13,6 +13,12 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeEnableTurn
   return frm()->GetRoutingManager().EnableTurnNotifications(static_cast<bool>(enable));
 }
 
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeEnableDetailedNotifications(JNIEnv *, jclass,
+                                                                                                  jboolean enable)
+{
+  frm()->GetRoutingManager().EnableDetailedNotifications(static_cast<bool>(enable));
+}
+
 JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeAreTurnNotificationsEnabled(JNIEnv *, jclass)
 {
   return static_cast<jboolean>(frm()->GetRoutingManager().AreTurnNotificationsEnabled());
@@ -28,6 +34,12 @@ JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeGetTurn
                                                                                                     jclass)
 {
   return jni::ToJavaString(env, frm()->GetRoutingManager().GetTurnNotificationsLocale());
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeGetPhrase(JNIEnv * env, jclass, jstring textId)
+{
+  return jni::ToJavaString(env,
+                           frm()->GetRoutingManager().GetTurnNotificationsPhrase(jni::ToNativeString(env, textId)));
 }
 
 JNIEXPORT jobject JNICALL Java_app_organicmaps_sdk_sound_TtsPlayer_nativeGetSupportedLanguages(JNIEnv * env, jclass)

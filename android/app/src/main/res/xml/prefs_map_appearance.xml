@@ -45,5 +45,25 @@
     android:widgetLayout="@layout/preference_switch"
     app:icon="@drawable/ic_translate_indic"
     app:singleLineTitle="false" />
+  <Preference
+    android:key="online_mode"
+    android:persistent="false"
+    android:title="@string/online_mode"
+    app:singleLineTitle="false" />
+  <Preference
+    android:key="online_map_source"
+    android:persistent="false"
+    android:title="@string/online_map_source"
+    app:singleLineTitle="false" />
+  <Preference
+    android:key="online_router_url"
+    android:persistent="false"
+    android:title="@string/online_router_url"
+    app:singleLineTitle="false" />
+  <Preference
+    android:key="online_search_url"
+    android:persistent="false"
+    android:title="@string/online_search_url"
+    app:singleLineTitle="false" />
 
 </androidx.preference.PreferenceScreen>

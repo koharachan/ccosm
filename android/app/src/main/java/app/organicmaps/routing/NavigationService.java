@@ -43,6 +43,7 @@ import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.LocationUtils;
 import app.organicmaps.sdk.util.log.Logger;
+import app.organicmaps.trace.NavigationTraceRecorder;
 import app.organicmaps.util.Graphics;
 
 public class NavigationService extends Service implements LocationListener
@@ -165,6 +166,11 @@ public class NavigationService extends Service implements LocationListener
     return mNotificationBuilder;
   }
 
+  @Nullable
+  private NavigationTraceRecorder mTraceRecorder;
+  private boolean mStarted;
+  private boolean mRouteFinished;
+
   @Override
   public void onCreate()
   {
@@ -178,10 +184,18 @@ public class NavigationService extends Service implements LocationListener
   {
     Logger.i(TAG);
 
+    if (mTraceRecorder != null)
+    {
+      mTraceRecorder.finish();
+      mTraceRecorder = null;
+    }
+
     mNotificationBuilder = null;
     mCarNotificationExtender = null;
     MwmApplication.from(this).getLocationHelper().removeListener(this);
-    TtsPlayer.INSTANCE.stop();
+    // Don't interrupt the message about the arrival.
+    if (!mRouteFinished)
+      TtsPlayer.INSTANCE.stop();
 
     // The notification is cancelled automatically by the system.
 
@@ -248,6 +262,13 @@ public class NavigationService extends Service implements LocationListener
         Logger.e(TAG, "Failed to promote the service to foreground", e);
     }
 
+    if (mTraceRecorder == null)
+      mTraceRecorder = NavigationTraceRecorder.start(this);
+
+    if (!mStarted)
+      TtsPlayer.INSTANCE.playStart();
+    mStarted = true;
+
     final LocationHelper locationHelper = MwmApplication.from(this).getLocationHelper();
 
     // Subscribe to location updates. This call is idempotent.
@@ -276,6 +297,9 @@ public class NavigationService extends Service implements LocationListener
     if (!routingController.isNavigating())
       return;
 
+    if (mTraceRecorder != null && !LocationUtils.isSimulated(location))
+      mTraceRecorder.add(location);
+
     // Voice the turn notification first.
     final String[] turnNotifications = Framework.nativeGenerateNotifications(Config.TTS.getAnnounceStreets());
     if (turnNotifications != null)
@@ -288,6 +312,7 @@ public class NavigationService extends Service implements LocationListener
     // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
+      mRouteFinished = true;
       routingController.cancel();
       MwmApplication.from(this).getLocationHelper().restartWithNewMode();
       stopSelf();

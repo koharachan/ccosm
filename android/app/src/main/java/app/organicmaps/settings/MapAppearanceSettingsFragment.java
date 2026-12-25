@@ -1,29 +1,153 @@
 package app.organicmaps.settings;
 import android.os.Bundle;
+import android.text.InputType;
 import android.util.Log;
 import android.view.View;
+import android.widget.EditText;
+import android.widget.Toast;
 import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.SeekBarPreference;
 import androidx.preference.TwoStatePreference;
-
 import app.organicmaps.R;
 import app.organicmaps.editor.MapLanguagesFragment;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.editor.data.Language;
+import app.organicmaps.sdk.search.OnlineSearch;
 import app.organicmaps.sdk.settings.MapLanguageCode;
 import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.PowerManagment;
 import app.organicmaps.util.Utils;
-
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Locale;
 
 @Keep
 public class MapAppearanceSettingsFragment extends BaseXmlSettingsFragment implements MapLanguagesFragment.Listener
 {
+  private static final String ONLINE_MODE = "online_mode";
+  private static final String ONLINE_MAP_SOURCE = "online_map_source";
+  private static final String ONLINE_ROUTER_URL = "online_router_url";
+  private static final String ONLINE_SEARCH_URL = "online_search_url";
+
+  private void updateOnlineSummaries()
+  {
+    getPreference(ONLINE_MODE)
+        .setSummary(Framework.nativeIsOnlineMapEnabled() ? R.string.online_mode_auto : R.string.online_mode_offline);
+    getPreference(ONLINE_ROUTER_URL).setSummary(Framework.nativeGetOnlineRouterUrl());
+    getPreference(ONLINE_SEARCH_URL).setSummary(OnlineSearch.getUrl());
+    updateOnlineMapSummary();
+  }
+
+  private void chooseOnlineMode()
+  {
+    final String[] titles = {getString(R.string.online_mode_auto), getString(R.string.online_mode_offline)};
+    new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+        .setTitle(R.string.online_mode)
+        .setSingleChoiceItems(titles, Framework.nativeIsOnlineMapEnabled() ? 0 : 1,
+                              (dialog, which) -> {
+                                dialog.dismiss();
+                                Framework.nativeSetOnlineMapEnabled(which == 0);
+                                updateOnlineSummaries();
+                              })
+        .setNegativeButton(R.string.cancel, null)
+        .show();
+  }
+
+  private interface UrlListener
+  {
+    void onUrl(@NonNull String url);
+  }
+
+  /// An empty address returns the default server.
+  private void editServerUrl(@StringRes int title, @StringRes int hint, @NonNull String url,
+                             @NonNull UrlListener listener)
+  {
+    final EditText edit = new EditText(requireContext());
+    edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+    edit.setText(url);
+    new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+        .setTitle(title)
+        .setMessage(hint)
+        .setView(edit)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(
+            R.string.ok,
+            (dialog, which) -> {
+              final String newUrl = edit.getText().toString().trim();
+              if (newUrl.isEmpty() || newUrl.startsWith("https://") || newUrl.startsWith("http://"))
+              {
+                listener.onUrl(newUrl);
+                updateOnlineSummaries();
+              }
+              else
+                Toast.makeText(requireContext(), R.string.online_map_wrong_url, Toast.LENGTH_LONG).show();
+            })
+        .show();
+  }
+
+  private void updateOnlineMapSummary()
+  {
+    final String url = Framework.nativeGetOnlineMapUrl();
+    final OnlineMapSource source = OnlineMapSource.fromUrl(url);
+    getPreference(ONLINE_MAP_SOURCE).setSummary(source == OnlineMapSource.CUSTOM ? url : getString(source.title));
+  }
+
+  private void setOnlineMapUrl(@NonNull String url)
+  {
+    Framework.nativeSetOnlineMapUrl(url);
+    updateOnlineMapSummary();
+  }
+
+  private void chooseOnlineMapSource()
+  {
+    final OnlineMapSource[] sources = OnlineMapSource.values();
+    final String[] titles = new String[sources.length];
+    for (int i = 0; i < sources.length; ++i)
+      titles[i] = getString(sources[i].title);
+    final int current = OnlineMapSource.fromUrl(Framework.nativeGetOnlineMapUrl()).ordinal();
+    new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+        .setTitle(R.string.online_map_source)
+        .setSingleChoiceItems(titles, current,
+                              (dialog, which) -> {
+                                dialog.dismiss();
+                                if (sources[which] == OnlineMapSource.CUSTOM)
+                                  editOnlineMapUrl();
+                                else
+                                  setOnlineMapUrl(sources[which].url);
+                              })
+        .setNegativeButton(R.string.cancel, null)
+        .show();
+  }
+
+  private void editOnlineMapUrl()
+  {
+    final String url = Framework.nativeGetOnlineMapUrl();
+    final EditText edit = new EditText(requireContext());
+    edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+    edit.setHint("https://example.com/planet.json");
+    if (OnlineMapSource.fromUrl(url) == OnlineMapSource.CUSTOM)
+      edit.setText(url);
+    new MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+        .setTitle(R.string.online_map_custom)
+        .setMessage(R.string.online_map_custom_hint)
+        .setView(edit)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(
+            R.string.ok,
+            (dialog, which) -> {
+              final String newUrl = edit.getText().toString().trim();
+              if (newUrl.startsWith("https://") || newUrl.startsWith("http://"))
+                setOnlineMapUrl(newUrl);
+              else
+                Toast.makeText(requireContext(), R.string.online_map_wrong_url, Toast.LENGTH_LONG).show();
+            })
+        .show();
+  }
+
   @Override
   protected int getXmlResources()
   {
@@ -47,6 +171,7 @@ public class MapAppearanceSettingsFragment extends BaseXmlSettingsFragment imple
   {
     super.onResume();
     updateMapLanguageCodeSummary();
+    updateOnlineSummaries();
   }
 
   @Override
@@ -56,6 +181,28 @@ public class MapAppearanceSettingsFragment extends BaseXmlSettingsFragment imple
     if (key == null)
       return super.onPreferenceTreeClick(preference);
 
+    if (key.equals(ONLINE_MODE))
+    {
+      chooseOnlineMode();
+      return true;
+    }
+    if (key.equals(ONLINE_ROUTER_URL))
+    {
+      editServerUrl(R.string.online_router_url, R.string.online_router_url_hint, Framework.nativeGetOnlineRouterUrl(),
+                    Framework::nativeSetOnlineRouterUrl);
+      return true;
+    }
+    if (key.equals(ONLINE_SEARCH_URL))
+    {
+      editServerUrl(R.string.online_search_url, R.string.online_search_url_hint, OnlineSearch.getUrl(),
+                    url -> OnlineSearch.setUrl(requireContext(), url));
+      return true;
+    }
+    if (key.equals(ONLINE_MAP_SOURCE))
+    {
+      chooseOnlineMapSource();
+      return true;
+    }
     if (key.equals(getString(R.string.pref_map_locale)))
     {
       MapLanguagesFragment langFragment = (MapLanguagesFragment) getSettingsActivity().stackFragment(

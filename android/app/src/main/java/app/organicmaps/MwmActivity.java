@@ -33,6 +33,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultLauncher;
@@ -120,6 +121,7 @@ import app.organicmaps.sdk.widget.placepage.PlacePageData;
 import app.organicmaps.search.FloatingSearchToolbarController;
 import app.organicmaps.search.SearchActivity;
 import app.organicmaps.search.SearchFragment;
+import app.organicmaps.settings.OnlineMapSource;
 import app.organicmaps.settings.RoutingOptionsActivity;
 import app.organicmaps.settings.SettingsActivity;
 import app.organicmaps.util.SharingUtils;
@@ -202,7 +204,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private boolean mRestoreRoutingPlanFragmentNeeded;
   @Nullable
   private Bundle mSavedForTabletState;
-  private String mDonatesUrl;
 
   private int mNavBarHeight;
 
@@ -745,6 +746,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     showPositionChooser(ChoosePositionMode.Editor, isBusiness, applyPosition);
   }
 
+  private static final int MIN_EDITOR_ZOOM = 18;
+
   private void showPositionChooser(ChoosePositionMode mode, boolean isBusiness, boolean applyPosition)
   {
     closeFloatingToolbarsAndPanels(false);
@@ -752,6 +755,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
     UiUtils.show(mPointChooser);
     mMapButtonsViewModel.setButtonsHidden(true);
     ChoosePositionMode.set(mode, isBusiness, applyPosition);
+    // It's impossible to choose the exact place on a small scale.
+    if (mode == ChoosePositionMode.Editor && !applyPosition && Framework.nativeGetDrawScale() < MIN_EDITOR_ZOOM)
+    {
+      final double[] center = Framework.nativeGetScreenRectCenter();
+      Framework.nativeSetViewportCenter(center[0], center[1], MIN_EDITOR_ZOOM);
+    }
     refreshLightStatusBar();
   }
 
@@ -1206,12 +1215,23 @@ public class MwmActivity extends BaseMwmFragmentActivity
   }
 
   @CallSuper
+  /// Licenses of vector tiles require to show it on the map.
+  public void updateMapAttribution()
+  {
+    final TextView attribution = findViewById(R.id.map_attribution);
+    final boolean isOnline = Framework.nativeIsOnlineMapEnabled();
+    UiUtils.showIf(isOnline, attribution);
+    if (isOnline)
+      attribution.setText(OnlineMapSource.fromUrl(Framework.nativeGetOnlineMapUrl()).attribution);
+  }
+
   @Override
   protected void onResume()
   {
     super.onResume();
     ThemeSwitcher.INSTANCE.restart(mMapController.isRenderingActive());
     refreshSearchToolbar();
+    updateMapAttribution();
     setFullscreen(isFullscreen());
     makeNavigationBarTransparentInLightMode();
     if (ChoosePositionMode.get() != ChoosePositionMode.None)
@@ -1386,11 +1406,19 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     // This will open the place page
     mPlacePageViewModel.setMapObject((MapObject) data);
+    if (data instanceof MapObject object && !object.isMyPosition() && !object.isBookmark() && !object.isTrack()
+        && !object.getFeatureId().isRealId() && object.getRoutePointInfo() == null)
+    {
+      final String title = object.getTitle();
+      final boolean isUnknown = title.equals(getString(app.organicmaps.sdk.R.string.core_placepage_unknown_place));
+      SearchEngine.INSTANCE.onPlaceSelected(object.getLat(), object.getLon(), isUnknown ? "" : title);
+    }
   }
 
   @Override
   public void onPlacePageDeactivated()
   {
+    SearchEngine.INSTANCE.onPlaceClosed();
     closePlacePage();
   }
 
@@ -2454,11 +2482,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     showDownloader(false);
   }
 
-  public void onDonateOptionSelected()
-  {
-    Utils.openUrl(this, mDonatesUrl);
-  }
-
   public void onSettingsOptionSelected()
   {
     closeFloatingPanels();
@@ -2581,10 +2604,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
-
-      mDonatesUrl = Utils.getDonateUrl(getApplicationContext());
-      if (!mDonatesUrl.isEmpty())
-        items.add(new MenuBottomSheetItem(R.string.donate, R.drawable.ic_donate, this::onDonateOptionSelected));
 
       if (!BUTTON_SETTINGS_CODE.equals(activeLeftButton))
         items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));

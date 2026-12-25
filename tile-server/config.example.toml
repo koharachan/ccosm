@@ -1,0 +1,36 @@
+# 适用于 16 核、120 GB 内存的服务器。
+
+listen = "0.0.0.0:443"
+# 监控、健康检查和更新接口，不要暴露到公网。
+admin_listen = "127.0.0.1:9090"
+public_url = "https://tiles.example.com"
+
+# 预备好的瓦片缓存。其余内存留给系统页缓存，瓦片文件通过 mmap 读取时会用到。
+cache_mb = 73728
+assets = "/srv/tiles/assets"
+
+[tls]
+cert = "/etc/tile-server/cert.pem"
+key = "/etc/tile-server/key.pem"
+
+[sources.planet]
+path = "/srv/tiles/current/planet.pmtiles"
+
+# 每天更新的中国区瓦片，只用于完全位于范围内的瓦片，其余使用全球文件。
+[[sources.planet.overlays]]
+path = "/srv/tiles/current/china.pmtiles"
+bounds = [73.0, 17.0, 136.0, 54.0]
+
+# 全球低级别瓦片。
+[[warm]]
+source = "planet"
+bounds = [-180.0, -85.05, 180.0, 85.05]
+min_zoom = 0
+max_zoom = 9
+
+# 中国区导航常用级别。缓存用到 90% 时自动停止预热。
+[[warm]]
+source = "planet"
+bounds = [73.0, 17.0, 136.0, 54.0]
+min_zoom = 10
+max_zoom = 14

@@ -9,6 +9,7 @@ project(routing_integration_tests)
 
 set(SRC
   absent_regions_finder_tests.cpp
+  alternatives_test.cpp
   archival_reporter_tests.cpp
   bicycle_route_test.cpp
   bicycle_turn_test.cpp

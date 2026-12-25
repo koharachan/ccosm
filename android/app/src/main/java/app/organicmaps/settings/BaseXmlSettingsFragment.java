@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.ScrollableContentInsetsListener;
 
-abstract class BaseXmlSettingsFragment extends PreferenceFragmentCompat
+public abstract class BaseXmlSettingsFragment extends PreferenceFragmentCompat
 {
   protected abstract @XmlRes int getXmlResources();
 

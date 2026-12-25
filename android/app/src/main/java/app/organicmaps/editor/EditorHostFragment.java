@@ -321,16 +321,16 @@ public class EditorHostFragment
         if (!saveEdits())
           return;
 
-        // Save object edits
-        if (!MwmApplication.prefs(requireContext()).contains(NOOB_ALERT_SHOWN))
-        {
-          showNoobDialog();
-        }
+        final String[] similar = mIsNewObject ? Editor.nativeFindSimilarPlaces() : new String[0];
+        if (similar.length == 0)
+          confirmAndSave();
         else
-        {
-          saveNote();
-          saveMapObjectEdits();
-        }
+          new MaterialAlertDialogBuilder(requireActivity())
+              .setTitle(R.string.editor_duplicates_title)
+              .setMessage(getString(R.string.editor_duplicates_message) + "\n\n" + TextUtils.join("\n", similar))
+              .setPositiveButton(R.string.editor_duplicates_add, (dialog, which) -> confirmAndSave())
+              .setNegativeButton(R.string.cancel, null)
+              .show();
       }
       case PHONE ->
       {
@@ -344,6 +344,17 @@ public class EditorHostFragment
       }
       }
     }
+  }
+
+  private void confirmAndSave()
+  {
+    if (!MwmApplication.prefs(requireContext()).contains(NOOB_ALERT_SHOWN))
+    {
+      showNoobDialog();
+      return;
+    }
+    saveNote();
+    saveMapObjectEdits();
   }
 
   private void saveMapObjectEdits()

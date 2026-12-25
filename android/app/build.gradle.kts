@@ -273,6 +273,9 @@ android {
     androidResources {
         ignoreAssetsPattern = "!.svn:!.git:!.DS_Store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
         noCompress += listOf("txt", "bin", "html", "png", "json", "mwm", "ttf", "sdf", "ui", "config", "csv", "spv", "obj")
+        // Every directory of data/voices with voice.json is built into the apk, see tools/voice_pack/README.md.
+        // MediaPlayer needs uncompressed files.
+        noCompress += listOf("ogg", "opus", "mp3", "wav", "m4a", "flac")
         // Some languages not supported by Android require to be specified here to be applied
         localeFilters += listOf(
             "en",
@@ -437,6 +440,7 @@ dependencies {
     androidTestImplementation(composeBom)
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)
+    testImplementation(libs.robolectric)
 }
 
 play {

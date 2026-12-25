@@ -168,6 +168,11 @@ struct Subroute
 
   std::vector<SubrouteMarker> m_markers;
 
+  // Draws direction arrows along the whole subroute where turn arrows are not drawn.
+  bool m_showDirection = false;
+  // Not selected route, it's drawn below the selected one.
+  bool m_isAlternative = false;
+
   double m_headFakeDistance = 0.0;
   double m_tailFakeDistance = 0.0;
 };

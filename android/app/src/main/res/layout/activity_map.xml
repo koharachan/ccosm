@@ -13,6 +13,20 @@
       android:id="@+id/map"
       android:layout_width="match_parent"
       android:layout_height="match_parent" />
+    <TextView
+      android:id="@+id/map_attribution"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_alignParentBottom="true"
+      android:layout_centerHorizontal="true"
+      android:layout_marginBottom="@dimen/map_attribution_margin"
+      android:background="#80FFFFFF"
+      android:paddingHorizontal="4dp"
+      android:textColor="#CC000000"
+      android:textSize="10sp"
+      android:visibility="gone"
+      tools:text="@string/attribution_openfreemap"
+      tools:visibility="visible" />
     <include
       android:id="@+id/onmap_downloader"
       layout="@layout/onmap_downloader"

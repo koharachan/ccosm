@@ -29,6 +29,12 @@
     app:icon="@drawable/ic_three_d_rotation"
     app:singleLineTitle="false" />
   <SwitchPreferenceCompat
+    android:key="@string/pref_lane_view"
+    android:title="@string/lane_view_title"
+    android:summary="@string/lane_view_summary"
+    android:widgetLayout="@layout/preference_switch"
+    app:singleLineTitle="false" />
+  <SwitchPreferenceCompat
     android:key="@string/pref_auto_zoom"
     android:title="@string/pref_map_auto_zoom"
     android:widgetLayout="@layout/preference_switch"

@@ -1,8 +1,8 @@
 #pragma once
 
 #define OSM_OAUTH2_REDIRECT_URI "cm://oauth2/osm/callback"
-#define OSM_OAUTH2_SCOPE "read_prefs write_api write_notes"
-#define OSM_OAUTH2_CLIENT_ID_PROD "feHq7fMSmKzZD6XLgPPah3whHPbavSTrJCgwhLMmqT0"
+#define OSM_OAUTH2_SCOPE "read_prefs write_api write_notes write_gpx"
+#define OSM_OAUTH2_CLIENT_ID_PROD "Xy3jLieCgUXHhcTZZrFr0fkzMKgNrQhHSUG2SG-qYHk"
 #define OSM_OAUTH2_CLIENT_ID_DEV "Tj8yyx3FWy_N5wz6sUTAXTM6YBAiwVgM7sRLrLix2u8"
 #define OSM_OAUTH2_BASE_URL_PROD "https://www.openstreetmap.org"
 #define OSM_OAUTH2_API_URL_PROD "https://api.openstreetmap.org"

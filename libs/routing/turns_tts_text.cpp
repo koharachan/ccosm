@@ -317,9 +317,54 @@ std::string GetTtsText::GetOffRouteNotification(uint32_t distanceUnits, measurem
   return ttsOut;
 }
 
-std::string GetTtsText::GetSpeedCameraNotification() const
+std::string GetTtsText::GetSpeedCameraNotification(uint32_t speedLimitUnits) const
 {
+  if (speedLimitUnits > 0)
+  {
+    auto text = FormatNumber("speed_camera_limit", speedLimitUnits);
+    if (!text.empty())
+      return text;
+  }
   return GetTextById("unknown_camera");
+}
+
+std::string GetTtsText::GetSpeedLimitNotification(uint32_t speedLimitUnits) const
+{
+  return FormatNumber("speed_limit", speedLimitUnits);
+}
+
+std::string GetTtsText::GetSpeedingNotification() const
+{
+  return GetTextByIdTrimmed("speeding");
+}
+
+std::string GetTtsText::GetLanesNotification(lanes::LanesInfo const & lanes) const
+{
+  auto const isRecommended = [](lanes::LaneInfo const & lane) { return lane.recommendedWay != lanes::LaneWay::None; };
+
+  auto const first = std::find_if(lanes.begin(), lanes.end(), isRecommended);
+  auto const last = std::find_if_not(first, lanes.end(), isRecommended);
+  // There is nothing to choose from if all the lanes fit.
+  if (first == last || (first == lanes.begin() && last == lanes.end()))
+    return {};
+  // Separate groups of lanes can't be described shortly.
+  if (std::any_of(last, lanes.end(), isRecommended))
+    return {};
+
+  auto const count = static_cast<uint32_t>(std::distance(first, last));
+  if (first == lanes.begin())
+    return count == 1 ? GetTextByIdTrimmed("use_the_left_lane") : FormatNumber("use_the_left_lanes", count);
+  if (last == lanes.end())
+    return count == 1 ? GetTextByIdTrimmed("use_the_right_lane") : FormatNumber("use_the_right_lanes", count);
+  return count == 1 ? FormatNumber("use_the_lane_from_left", static_cast<uint32_t>(std::distance(lanes.begin(), last)))
+                    : GetTextByIdTrimmed("use_the_middle_lanes");
+}
+
+std::string GetTtsText::FormatNumber(std::string const & textId, uint32_t number) const
+{
+  auto text = GetTextByIdTrimmed(textId);
+  strings::ReplaceFirst(text, "%1$s", strings::to_string(number));
+  return text;
 }
 
 std::string GetTtsText::GetLocale() const

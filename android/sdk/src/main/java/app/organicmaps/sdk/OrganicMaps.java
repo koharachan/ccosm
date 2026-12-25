@@ -186,7 +186,7 @@ public final class OrganicMaps implements DefaultLifecycleObserver
     nativeInitFramework(onComplete);
 
     initNativeStrings();
-    SearchEngine.INSTANCE.initialize();
+    SearchEngine.INSTANCE.initialize(mContext);
     BookmarkManager.loadBookmarks();
     TtsPlayer.INSTANCE.initialize(mContext);
     RoutingController.get().initialize(mLocationHelper);

@@ -93,6 +93,13 @@
           android:text="@string/download"
           android:textAppearance="@style/MwmTextAppearance.Body1"
           app:backgroundTint="?colorSecondary"/>
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/btn_use_online"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/use_online_map"
+          android:visibility="gone" />
     </LinearLayout>
 
   </androidx.constraintlayout.widget.ConstraintLayout>

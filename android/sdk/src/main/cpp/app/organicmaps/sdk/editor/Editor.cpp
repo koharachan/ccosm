@@ -7,11 +7,16 @@
 
 #include "indexer/cuisines.hpp"
 #include "indexer/editable_map_object.hpp"
+#include "indexer/feature.hpp"
+#include "indexer/feature_algo.hpp"
 #include "indexer/feature_charge_sockets.hpp"
 #include "indexer/feature_utils.hpp"
+#include "indexer/scales.hpp"
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "i18n/string_utf8_multilang.hpp"
+
+#include "geometry/mercator.hpp"
 
 #include "base/assert.hpp"
 #include "base/logging.hpp"
@@ -411,6 +416,56 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_editor_Editor_nativeCreateMapObj
   auto const type = classif().GetTypeByReadableObjectName(jni::ToNativeString(env, featureType));
   CHECK(frm->CreateMapObject(frm->GetViewportCenter(), type, g_editableMapObject),
         ("Couldn't create mapobject, wrong coordinates of missing mwm"));
+}
+
+// static String[] nativeFindSimilarPlaces();
+JNIEXPORT jobjectArray JNICALL Java_app_organicmaps_sdk_editor_Editor_nativeFindSimilarPlaces(JNIEnv * env, jclass)
+{
+  // The same type is suspicious only nearby, but a place with the same name can be mapped with an offset.
+  double constexpr kSameTypeMeters = 30.0;
+  double constexpr kSameNameMeters = 150.0;
+  size_t constexpr kMaxResults = 5;
+
+  auto const & center = g_editableMapObject.GetMercator();
+  auto const type = g_editableMapObject.GetTypes().GetBestType();
+  std::set<std::string> names;
+  g_editableMapObject.GetNameMultilang().ForEach([&names](int8_t, std::string_view name)
+  { names.insert(strings::MakeLowerCase(std::string(name))); });
+
+  std::vector<std::pair<double, std::string>> found;
+  g_framework->NativeFramework()->GetDataSource().ForEachInRect([&](FeatureType & ft)
+  {
+    if (ft.GetID() == g_editableMapObject.GetID() || ft.GetGeomType() == feature::GeomType::Line)
+      return;
+    double const distance = mercator::DistanceOnEarth(center, feature::GetCenter(ft));
+    if (distance > kSameNameMeters)
+      return;
+
+    feature::TypesHolder const types(ft);
+    bool similar = distance <= kSameTypeMeters && types.Has(type);
+    std::string title;
+    ft.ForEachName([&](int8_t code, std::string_view name)
+    {
+      if (title.empty() || code == localisation::kDefaultNameIndex)
+        title = name;
+      similar = similar || names.contains(strings::MakeLowerCase(std::string(name)));
+    });
+    if (!similar || (title.empty() && !types.Has(type)))
+      return;
+    if (title.empty())
+      title = classif().GetReadableObjectName(types.GetBestType());
+    found.emplace_back(distance, title);
+  }, mercator::RectByCenterXYAndSizeInMeters(center, kSameNameMeters), scales::GetUpperScale());
+
+  std::sort(found.begin(), found.end());
+  std::vector<std::string> res;
+  for (auto const & [distance, title] : found)
+  {
+    if (res.size() == kMaxResults)
+      break;
+    res.push_back(title + " · " + std::to_string(static_cast<int>(distance + 0.5)) + " m");
+  }
+  return jni::ToJavaStringArray(env, res);
 }
 
 // static void nativeCreateNote(String text);

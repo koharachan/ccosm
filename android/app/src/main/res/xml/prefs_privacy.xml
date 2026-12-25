@@ -17,5 +17,13 @@
     android:widgetLayout="@layout/preference_switch"
     app:icon="@drawable/ic_wifi_find"
     app:singleLineTitle="false" />
+  <SwitchPreferenceCompat
+    android:defaultValue="true"
+    android:key="@string/pref_online_photos"
+    android:summary="@string/photo_online_summary"
+    android:title="@string/photo_online_title"
+    android:widgetLayout="@layout/preference_switch"
+    app:icon="@drawable/ic_wiki"
+    app:singleLineTitle="false" />
 
 </androidx.preference.PreferenceScreen>

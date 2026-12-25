@@ -109,6 +109,48 @@ void Info::SetFromFeatureType(FeatureType & ft)
   m_isHotel = ftypes::IsHotelChecker::Instance()(ft);
 }
 
+void Info::SetFromOnlineFeature(FeatureType & ft)
+{
+  SetFromFeatureType(ft);
+  m_featureID = {};
+}
+
+void Info::SetOnlinePlace(std::string const & name, std::string const & address,
+                          std::vector<std::pair<std::string, std::string>> const & tags)
+{
+  using feature::Metadata;
+
+  for (auto const & [key, value] : tags)
+  {
+    if (m_types.Empty() || key == "cuisine")
+      if (uint32_t const type = classif().GetTypeByPathSafe({key, value}); type != IndexAndTypeMapping::INVALID_TYPE)
+        m_types.Add(type);
+
+    Metadata::EType type;
+    if (!Metadata::TypeFromString(key, type))
+      continue;
+    switch (type)
+    {
+    // Values of these types are not equal to values of tags.
+    case Metadata::FMD_CUSTOM_IDS:
+    case Metadata::FMD_PRICE_RATES:
+    case Metadata::FMD_RATINGS:
+    case Metadata::FMD_CHARGE_SOCKETS:
+    case Metadata::FMD_DESCRIPTION: break;
+    default: m_metadata.Set(type, value); break;
+    }
+  }
+  m_hasMetadata = true;
+
+  std::string const type = m_types.Empty() ? std::string() : GetLocalizedType();
+  m_uiTitle = !name.empty() ? name : !type.empty() ? type : address;
+  m_primaryFeatureName = name;
+  m_customName = m_uiTitle;
+  m_uiSubtitle = m_uiTitle == type ? std::string() : type;
+  m_address = address;
+  m_uiAddress = m_uiTitle == address ? std::string() : address;
+}
+
 void Info::SetMercator(m2::PointD const & mercator)
 {
   m_mercator = mercator;

@@ -11,6 +11,8 @@ public class OsmLoginActivity extends BaseMwmFragmentActivity
 {
   public static final String EXTRA_OAUTH2CODE = "oauth2code";
 
+  public static final String EXTRA_WITH_TRACE_UPLOAD = "with_trace_upload";
+
   @Override
   protected Class<? extends Fragment> getFragmentClass()
   {

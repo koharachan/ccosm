@@ -15,7 +15,9 @@
 #include "routing/features_road_graph.hpp"
 #include "routing/following_info.hpp"
 #include "routing/index_router.hpp"
+#include "routing/lanes/lane_road.hpp"
 #include "routing/maxspeeds.hpp"
+#include "routing/online_router.hpp"
 #include "routing/route.hpp"
 #include "routing/routing_callbacks.hpp"
 #include "routing/routing_settings.hpp"
@@ -44,9 +46,11 @@
 #include "platform/location.hpp"
 #include "platform/measurement_utils.hpp"
 #include "platform/platform.hpp"
+#include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
 
 #include "geometry/mercator.hpp"  // kPointEqualityEps
+#include "geometry/parametrized_segment.hpp"
 #include "geometry/polyline2d.hpp"
 #include "geometry/simplification.hpp"
 
@@ -61,11 +65,13 @@
 #include "base/stl_helpers.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <map>
 #include <numbers>
+#include <optional>
 
 #include "cppjansson/cppjansson.hpp"
 
@@ -75,6 +81,26 @@ using namespace std;
 namespace
 {
 std::string_view constexpr kRouterTypeKey = "router";
+std::string_view constexpr kLaneViewKey = "LaneView";
+
+uint8_t GetLaneArrows(turns::lanes::LaneInfo const & lane)
+{
+  using Way = turns::lanes::LaneWay;
+  using Road = df::LaneRoad;
+  static initializer_list<pair<Way, uint8_t>> const kArrows = {
+      {Way::Through, Road::Through},          {Way::Left, Road::Left},
+      {Way::SharpLeft, Road::Left},           {Way::Right, Road::Right},
+      {Way::SharpRight, Road::Right},         {Way::SlightLeft, Road::SlightLeft},
+      {Way::MergeToLeft, Road::SlightLeft},   {Way::SlightRight, Road::SlightRight},
+      {Way::MergeToRight, Road::SlightRight}, {Way::ReverseLeft, Road::UTurnLeft},
+      {Way::ReverseRight, Road::UTurnRight},
+  };
+  uint8_t res = 0;
+  for (auto const & [way, arrow] : kArrows)
+    if (lane.laneWays.Contains(way))
+      res |= arrow;
+  return res;
+}
 
 double constexpr kRouteScaleMultiplier = 1.5;
 
@@ -292,7 +318,10 @@ drape_ptr<df::Subroute> CreateDrapeSubroute(vector<RouteSegment> const & segment
   auto lastReal = kInvalidId;
   for (size_t i = 0; i < segments.size(); ++i)
   {
-    if (!segments[i].GetSegment().IsRealSegment())
+    auto const & segment = segments[i].GetSegment();
+    // Segments of an online route have no map but have their own ids.
+    bool const isOnline = segment.GetMwmId() == kFakeNumMwmId && !segment.IsFakeCreated();
+    if (!segment.IsRealSegment() && !isOnline)
       continue;
 
     if (firstReal == kInvalidId)
@@ -438,9 +467,9 @@ RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
 #endif
   );
 
-  m_routingSession.SetRoutingCallbacks([this](Route const & route, RouterResultCode code)
-  { OnBuildRouteReady(route, code); }, [this](Route const & route, RouterResultCode code)
-  { OnRebuildRouteReady(route, code); }, [this](uint64_t routeId, storage::CountriesSet const & absentCountries)
+  m_routingSession.SetRoutingCallbacks([this](RoutesResult const & result, RouterResultCode code)
+  { OnBuildRouteReady(result, code); }, [this](RoutesResult const & result, RouterResultCode code)
+  { OnRebuildRouteReady(result, code); }, [this](uint64_t routeId, storage::CountriesSet const & absentCountries)
   { OnNeedMoreMaps(routeId, absentCountries); }, [this](RouterResultCode code) { OnRemoveRoute(code); });
 
   m_routingSession.SetCheckpointCallback([this](size_t passedCheckpointIdx)
@@ -510,21 +539,25 @@ void RoutingManager::SetTransitManager(TransitReadManager * transitManager)
   m_transitReadManager = transitManager;
 }
 
-void RoutingManager::OnBuildRouteReady(Route const & route, RouterResultCode code)
+void RoutingManager::OnBuildRouteReady(RoutesResult const & result, RouterResultCode code)
 {
   // @TODO(bykoianko) Remove |code| from callback signature.
   CHECK_EQUAL(code, RouterResultCode::NoError, ());
   HidePreviewSegments();
 
-  auto const hasWarnings = InsertRoute(route);
+  UpdateRouteSummaries(result);
+  auto const hasWarnings = InsertRoute(result);
   m_drapeEngine.SafeCall(&df::DrapeEngine::StopLocationFollow);
 
   // Validate route (in case of bicycle routing it can be invalid).
-  ASSERT(route.IsValid(), ());
+  ASSERT(result.IsValid(), ());
   // Do not show the full route if one or more stops were added, for easier multi-stop trip planning.
-  if (route.IsValid() && route.GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)
+  if (result.IsValid() && result.GetActive().GetSubrouteCount() < 2 &&
+      m_currentRouterType != routing::RouterType::Ruler)
   {
-    m2::RectD routeRect = route.GetPoly().GetLimitRect();
+    m2::RectD routeRect;
+    for (auto const & route : result.m_routes)
+      routeRect.Add(route.GetLimitRect());
     routeRect.Scale(kRouteScaleMultiplier);
     m_drapeEngine.SafeCall(&df::DrapeEngine::SetModelViewRect, routeRect, true /* applyRotation */, -1 /* zoom */,
                            true /* isAnim */, true /* useVisibleViewport */);
@@ -533,14 +566,15 @@ void RoutingManager::OnBuildRouteReady(Route const & route, RouterResultCode cod
   CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : code, storage::CountriesSet());
 }
 
-void RoutingManager::OnRebuildRouteReady(Route const & route, RouterResultCode code)
+void RoutingManager::OnRebuildRouteReady(RoutesResult const & result, RouterResultCode code)
 {
   HidePreviewSegments();
 
   if (code != RouterResultCode::NoError)
     return;
 
-  auto const hasWarnings = InsertRoute(route);
+  UpdateRouteSummaries(result);
+  auto const hasWarnings = InsertRoute(result);
   CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : code, storage::CountriesSet());
 }
 
@@ -620,6 +654,7 @@ void RoutingManager::SetRouterImpl(RouterType type)
 
   std::unique_ptr<IRouter> router;
   std::unique_ptr<AbsentRegionsFinder> absentFinder;
+  std::unique_ptr<IRouter> onlineRouter;
 
   if (type == RouterType::Ruler)
     router = make_unique<RulerRouter>();
@@ -652,10 +687,12 @@ void RoutingManager::SetRouterImpl(RouterType type)
                                       countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree, m_routingSession,
                                       dataSource);
     absentFinder = make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
+    if (OnlineRouter::IsSupported(vehicleType))
+      onlineRouter = make_unique<OnlineRouter>(vehicleType);
   }
 
   m_routingSession.SetRoutingSettings(GetRoutingSettings(vehicleType));
-  m_routingSession.SetRouter(std::move(router), std::move(absentFinder));
+  m_routingSession.SetRouter(std::move(router), std::move(absentFinder), std::move(onlineRouter));
   m_currentRouterType = type;
 }
 
@@ -680,6 +717,7 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
 
   if (deactivateFollowing)
   {
+    RemoveLaneRoad();
     m_transitReadManager->BlockTransitSchemeMode(false /* isBlocked */);
     // Remove all subroutes.
     m_drapeEngine.SafeCall(&df::DrapeEngine::RemoveSubroute, dp::DrapeID(), true /* deactivateFollowing */);
@@ -692,12 +730,15 @@ void RoutingManager::RemoveRoute(bool deactivateFollowing)
       lock_guard<mutex> lockSubroutes(m_drapeSubroutesMutex);
       for (auto const & subrouteId : m_drapeSubroutes)
         lock.Get()->RemoveSubroute(subrouteId, false /* deactivateFollowing */);
+      for (auto const & subrouteId : m_drapeAlternatives)
+        lock.Get()->RemoveSubroute(subrouteId, false /* deactivateFollowing */);
     }
   }
 
   {
     lock_guard<mutex> lock(m_drapeSubroutesMutex);
     m_drapeSubroutes.clear();
+    m_drapeAlternatives.clear();
     m_transitRouteInfo = TransitRouteInfo();
   }
 }
@@ -877,16 +918,23 @@ void RoutingManager::CreateTrafficLightMarks(vector<std::pair<m2::PointD, Featur
   });
 }
 
-bool RoutingManager::InsertRoute(Route const & route)
+bool RoutingManager::InsertRoute(RoutesResult const & result)
 {
-  if (!m_drapeEngine)
+  if (!m_drapeEngine || !result.IsValid())
     return false;
 
   // TODO: Now we always update whole route, so we need to remove previous one.
   RemoveRoute(false /* deactivateFollowing */);
 
+  auto const & route = result.GetActive();
+
   auto const getMwmId = [this](routing::NumMwmId numMwmId)
-  { return m_callbacks.m_dataSourceGetter().GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId)); };
+  {
+    // There are no maps for routes from an online router.
+    if (numMwmId == routing::kFakeNumMwmId)
+      return MwmSet::MwmId();
+    return m_callbacks.m_dataSourceGetter().GetMwmIdByCountryFile(m_numMwmIDs->GetFile(numMwmId));
+  };
 
   RoadWarningsCollection roadWarnings;
   vector<std::pair<m2::PointD, FeatureID>> trafficLights;
@@ -908,7 +956,7 @@ bool RoutingManager::InsertRoute(Route const & route)
 
     auto const startPt = route.GetSubrouteAttrs(subrouteIndex).GetStart().GetPoint();
     auto subroute = CreateDrapeSubroute(segments, startPt, distance,
-                                        static_cast<double>(subroutesCount - subrouteIndex - 1), m_currentRouterType);
+                                        static_cast<double>(subroutesCount - subrouteIndex), m_currentRouterType);
     if (!subroute)
       continue;
     distance = segments.back().GetDistFromBeginningMerc();
@@ -918,6 +966,7 @@ bool RoutingManager::InsertRoute(Route const & route)
     {
       subroute->m_routeType = df::RouteType::Car;
       subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
+      subroute->m_showDirection = true;
       FillTrafficForRendering(segments, subroute->m_traffic);
       FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
       break;
@@ -932,13 +981,15 @@ bool RoutingManager::InsertRoute(Route const & route)
     case RouterType::Pedestrian:
     {
       subroute->m_routeType = df::RouteType::Pedestrian;
-      subroute->AddStyle(df::SubrouteStyle(df::kRoutePedestrian, df::RoutePattern(4.0, 2.0)));
+      subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
+      subroute->m_showDirection = true;
       break;
     }
     case RouterType::Bicycle:
     {
       subroute->m_routeType = df::RouteType::Bicycle;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteBicycle, df::RoutePattern(8.0, 2.0)));
+      subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
+      subroute->m_showDirection = true;
       FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
       break;
     }
@@ -975,6 +1026,11 @@ bool RoutingManager::InsertRoute(Route const & route)
     { transitRouteDisplay->CreateTransitMarks(); });
   }
 
+  if (!m_routingSession.IsFollowing())
+    InsertAlternativeRoutes(result);
+  else
+    UpdateLaneRoad(route);
+
   bool const hasWarnings = !roadWarnings.empty();
   if (hasWarnings && m_currentRouterType == RouterType::Vehicle)
     CreateRoadWarningMarks(std::move(roadWarnings));
@@ -983,6 +1039,148 @@ bool RoutingManager::InsertRoute(Route const & route)
     CreateTrafficLightMarks(std::move(trafficLights));
 
   return hasWarnings;
+}
+
+void RoutingManager::InsertAlternativeRoutes(RoutesResult const & result)
+{
+  vector<RouteSegment> segments;
+  for (size_t i = 0; i < result.m_routes.size(); ++i)
+  {
+    if (i == result.m_activeIdx)
+      continue;
+
+    auto const & route = result.m_routes[i];
+    double distance = 0.0;
+    for (size_t j = route.GetCurrentSubrouteIdx(); j < route.GetSubrouteCount(); ++j)
+    {
+      route.GetSubrouteInfo(j, segments);
+      // Zero depth is below any part of the active route, see InsertRoute().
+      auto subroute = CreateDrapeSubroute(segments, route.GetSubrouteAttrs(j).GetStart().GetPoint(), distance,
+                                          0.0 /* baseDepth */, m_currentRouterType);
+      if (!subroute)
+        continue;
+      distance = segments.back().GetDistFromBeginningMerc();
+
+      subroute->m_routeType = m_currentRouterType == RouterType::Vehicle ? df::RouteType::Car : df::RouteType::Bicycle;
+      subroute->m_isAlternative = true;
+      // All parts should look the same, the color mask for the parts after stops isn't needed.
+      subroute->m_baseDistance = 0.0;
+      subroute->AddStyle(df::SubrouteStyle(df::kRouteAlternative, df::kRouteAlternativeOutline));
+
+      auto const subrouteId =
+          m_drapeEngine.SafeCallWithResult(&df::DrapeEngine::AddSubroute, df::SubrouteConstPtr(subroute.release()));
+      lock_guard<mutex> lock(m_drapeSubroutesMutex);
+      m_drapeAlternatives.push_back(subrouteId);
+    }
+  }
+}
+
+void RoutingManager::RemoveAlternativeRoutes()
+{
+  df::DrapeEngineLockGuard lock(m_drapeEngine);
+  lock_guard<mutex> lockSubroutes(m_drapeSubroutesMutex);
+  if (lock)
+    for (auto const & subrouteId : m_drapeAlternatives)
+      lock.Get()->RemoveSubroute(subrouteId, false /* deactivateFollowing */);
+  m_drapeAlternatives.clear();
+}
+
+void RoutingManager::UpdateRouteSummaries(RoutesResult const & result)
+{
+  m_routeSummaries.clear();
+  m_selectedRouteIdx = result.m_activeIdx;
+
+  for (auto const & route : result.m_routes)
+  {
+    auto summary = MakeRouteSummary(route);
+    if (m_currentRouterType == RouterType::Vehicle && !route.GetRouteSegments().empty())
+    {
+      vector<pair<m2::PointD, FeatureID>> trafficLights;
+      CollectTrafficLights(route.GetRouteSegments(), route.GetSubrouteAttrs(0).GetStart().GetPoint(), trafficLights);
+      // Online routers don't return traffic lights. Offline routes have fake segments at their ends only.
+      auto const & segments = route.GetRouteSegments();
+      bool const isOnline = std::all_of(segments.begin(), segments.end(), [](RouteSegment const & s)
+      { return s.GetSegment().GetMwmId() == kFakeNumMwmId; });
+      summary.m_trafficLights = isOnline ? -1 : static_cast<int>(trafficLights.size());
+    }
+    if (summary.m_hasAscent)
+    {
+      // The same value as in the altitude chart, where noise is filtered out.
+      DistanceAltitude da;
+      da.m_distances.push_back(0);
+      for (auto const & segment : route.GetRouteSegments())
+        da.m_distances.push_back(segment.GetDistFromBeginningMeters());
+      route.GetAltitudes(da.m_altitudes);
+      da.Simplify();
+      uint32_t descentM = 0;
+      da.CalculateAscentDescent(summary.m_ascentM, descentM);
+    }
+    m_routeSummaries.push_back(summary);
+  }
+  AssignRouteLabels(m_routeSummaries);
+}
+
+bool RoutingManager::SelectRoute(size_t idx)
+{
+  if (!m_routingSession.SwapActiveAlternative(idx))
+    return false;
+
+  ClearPreviewedTurn();
+  m_selectedRouteIdx = idx;
+
+  bool hasWarnings = false;
+  m_routingSession.RouteCall([&](RoutesResult const & result) { hasWarnings = InsertRoute(result); });
+  CallRouteBuilded(hasWarnings ? RouterResultCode::HasWarnings : RouterResultCode::NoError, storage::CountriesSet());
+  return true;
+}
+
+bool RoutingManager::SelectRouteByPoint(m2::PointD const & pt, double radius)
+{
+  if (!m_routingSession.IsBuilt() || m_routingSession.IsFollowing())
+    return false;
+
+  optional<size_t> closest;
+  m_routingSession.RouteCall([&](RoutesResult const & result)
+  {
+    auto const squaredDistance = [&pt](RouteBase const & route)
+    {
+      double res = numeric_limits<double>::max();
+      optional<m2::PointD> prev;
+      route.ForEachPoint([&](geometry::PointWithAltitude const & p)
+      {
+        if (prev)
+          res = min(res, m2::ParametrizedSegment<m2::PointD>(*prev, p.GetPoint()).SquaredDistanceToPoint(pt));
+        prev = p.GetPoint();
+      });
+      return res;
+    };
+
+    // The active route is drawn on top, so it wins where the routes overlap.
+    closest = result.m_activeIdx;
+    double minDistance = min(squaredDistance(result.GetActive()), radius * radius);
+    bool found = minDistance < radius * radius;
+    for (size_t i = 0; i < result.m_routes.size(); ++i)
+    {
+      double const d = squaredDistance(result.m_routes[i]);
+      if (d < minDistance)
+      {
+        minDistance = d;
+        closest = i;
+        found = true;
+      }
+    }
+    if (!found || closest == result.m_activeIdx)
+      closest.reset();
+  });
+
+  return closest && SelectRoute(*closest);
+}
+
+void RoutingManager::SetArrivalText(string const & text)
+{
+  RoutePointsLayout routePoints(*m_bmManager);
+  if (auto * mark = routePoints.GetRoutePointForEdit(RouteMarkType::Finish))
+    mark->SetArrivalText(text);
 }
 
 void RoutingManager::GetRouteFollowingInfo(routing::FollowingInfo & info) const
@@ -995,19 +1193,175 @@ void RoutingManager::GetRouteFollowingInfo(routing::FollowingInfo & info) const
   // for any route that does not cross a left/right-driving border.
   // Per-maneuver L/R (routes crossing such a border) would need the driving side stamped on
   // each RouteSegment.
-  auto const countryId = m_callbacks.m_countryInfoGetter().GetRegionCountryId(m_routingSession.GetStartPoint());
-  if (countryId.empty())
-    return;
+  if (IsLeftHandTraffic(m_routingSession.GetStartPoint()))
+    info.m_isLeftHandTraffic = true;
+}
 
+size_t RoutingManager::GetGuidePoints(vector<m2::PointD> & points) const
+{
+  size_t const turnIdx = m_routingSession.GetGuidePoints(points);
+  if (points.empty() || !IsLaneViewVisible())
+    return turnIdx;
+  // The way to the turn is already shown on its lane.
+  points.erase(points.begin(), points.begin() + turnIdx);
+
+  double constexpr kMaxDistanceM = 30.0;
+  lock_guard<mutex> lock(m_laneRoadMutex);
+  if (!m_laneGeometry)
+    return 0;
+  double distanceM = -1.0;
+  for (auto & point : points)
+  {
+    distanceM = m_laneGeometry->Project(point, distanceM, kMaxDistanceM);
+    if (distanceM < 0.0)
+      break;
+    point = m_laneGeometry->GetPredictedPose(distanceM).m_position;
+  }
+  return 0;
+}
+
+// static
+bool RoutingManager::IsLaneViewEnabled()
+{
+  bool enabled;
+  return !settings::Get(kLaneViewKey, enabled) || enabled;
+}
+
+void RoutingManager::SetLaneViewEnabled(bool enabled)
+{
+  settings::Set(kLaneViewKey, enabled);
+  if (!enabled)
+    RemoveLaneRoad();
+  else if (m_routingSession.IsFollowing())
+    m_routingSession.RouteCall([this](RoutesResult const & result) { UpdateLaneRoad(result.GetActive()); });
+}
+
+bool RoutingManager::IsLaneViewVisible() const
+{
+  lock_guard<mutex> lock(m_laneRoadMutex);
+  return m_laneRoad && m_laneRoad->m_isVisible;
+}
+
+void RoutingManager::RemoveLaneRoad()
+{
+  {
+    lock_guard<mutex> lock(m_laneRoadMutex);
+    m_laneRoad.reset();
+    m_laneGeometry.reset();
+  }
+  m_drapeEngine.SafeCall(&df::DrapeEngine::SetLaneRoad, shared_ptr<df::LaneRoad const>());
+}
+
+void RoutingManager::UpdateLaneRoad(RouteBase const & route)
+{
+  if (m_currentRouterType != RouterType::Vehicle || !IsLaneViewEnabled() || !route.IsValid())
+  {
+    RemoveLaneRoad();
+    return;
+  }
+
+  auto segments = route.GetRouteSegments();
+  vector<m2::PointD> points = {route.GetSubroutes().front().GetStart().GetPoint()};
+  for (auto const & segment : segments)
+    points.push_back(segment.GetJunction().GetPoint());
+
+  bool const isOnline =
+      segments.back().GetSegment().GetMwmId() == kFakeNumMwmId && !segments.back().GetSegment().IsFakeCreated();
+  if (isOnline)
+  {
+    size_t id = points.size();
+    for (auto const & point : points)
+      id = id * 31 + hash<double>()(point.x) * 7 + hash<double>()(point.y);
+
+    lock_guard<mutex> lock(m_laneRoadMutex);
+    if (m_onlineLanesRoute != id)
+    {
+      m_onlineLanesRoute = id;
+      m_onlineLanes.clear();
+
+      // The server matches only parts of the route which are on roads.
+      vector<pair<size_t, vector<m2::PointD>>> parts;
+      for (size_t i = 0; i < segments.size(); ++i)
+      {
+        if (!segments[i].GetRoadLanes().m_isRoad)
+          continue;
+        if (i == 0 || !segments[i - 1].GetRoadLanes().m_isRoad)
+          parts.emplace_back(i, vector<m2::PointD>{points[i]});
+        parts.back().second.push_back(points[i + 1]);
+      }
+      GetPlatform().RunTask(Platform::Thread::Network, [this, id, count = segments.size(), parts = std::move(parts)]()
+      {
+        vector<RouteSegment::RoadLanes> lanes(count);
+        for (auto const & [begin, part] : parts)
+        {
+          auto partLanes = OnlineRouter::LoadLanes(part);
+          std::move(partLanes.begin(), partLanes.end(), lanes.begin() + begin);
+        }
+        GetPlatform().RunTask(Platform::Thread::Gui, [this, id, lanes = std::move(lanes)]() mutable
+        {
+          {
+            lock_guard<mutex> lock(m_laneRoadMutex);
+            if (m_onlineLanesRoute != id)
+              return;
+            m_onlineLanes = std::move(lanes);
+          }
+          if (m_routingSession.IsFollowing())
+            m_routingSession.RouteCall([this](RoutesResult const & result) { UpdateLaneRoad(result.GetActive()); });
+        });
+      });
+    }
+    else if (m_onlineLanes.size() == segments.size())
+    {
+      for (size_t i = 0; i < segments.size(); ++i)
+        if (m_onlineLanes[i].m_isRoad)
+          segments[i].SetRoadLanes(turns::lanes::MergeRoadLanes(segments[i].GetRoadLanes(), m_onlineLanes[i]));
+    }
+  }
+
+  auto road = make_shared<df::LaneRoad>();
+  road->m_isChinese = languages::GetCurrentNorm() == "zh";
+  road->m_isLeftHandTraffic =
+      IsLeftHandTraffic(points.front()) || any_of(segments.begin(), segments.end(), [](RouteSegment const & s)
+  { return s.GetRoadLanes().m_isLeftHandTraffic; });
+  road->m_points = std::move(points);
+  for (auto const & section : turns::lanes::BuildLaneSections(segments, road->m_isLeftHandTraffic))
+  {
+    df::LaneRoad::Section res;
+    res.m_endM = section.m_endM;
+    res.m_forward = section.m_forward;
+    res.m_backward = section.m_backward;
+    res.m_predictedLane = section.m_predictedLane;
+    for (auto const & lane : section.m_arrows)
+      res.m_arrows.push_back(GetLaneArrows(lane));
+    road->m_sections.push_back(std::move(res));
+  }
+
+  {
+    lock_guard<mutex> lock(m_laneRoadMutex);
+    // The renderer replaces the value soon.
+    road->m_isVisible = m_laneRoad && m_laneRoad->m_isVisible;
+    m_laneRoad = road;
+    m_laneGeometry = make_unique<df::LaneGeometry>(*road);
+  }
+  m_drapeEngine.SafeCall(&df::DrapeEngine::SetLaneRoad, shared_ptr<df::LaneRoad const>(std::move(road)));
+}
+
+bool RoutingManager::IsLeftHandTraffic(m2::PointD const & point) const
+{
+  auto const countryId = m_callbacks.m_countryInfoGetter().GetRegionCountryId(point);
+  if (countryId.empty())
+    return false;
   auto const mwmId = m_callbacks.m_dataSourceGetter().GetMwmIdByCountryFile(platform::CountryFile(countryId));
-  if (mwmId.IsAlive())
-    info.m_isLeftHandTraffic = mwmId.GetInfo()->GetRegionData().Get(feature::RegionData::RD_DRIVING) == "l";
+  return mwmId.IsAlive() && mwmId.GetInfo()->GetRegionData().Get(feature::RegionData::RD_DRIVING) == "l";
 }
 
 void RoutingManager::FollowRoute()
 {
   if (!m_routingSession.EnableFollowMode())
     return;
+
+  RemoveAlternativeRoutes();
+  m_routingSession.RouteCall([this](RoutesResult const & result) { UpdateLaneRoad(result.GetActive()); });
 
   ClearPreviewedTurn();
 
@@ -1031,6 +1385,8 @@ void RoutingManager::CloseRouting(bool removeRoutePoints)
     m_routingSession.EmitCloseRoutingEvent();
   m_routingSession.Reset();
   RemoveRoute(true /* deactivateFollowing */);
+  m_routeSummaries.clear();
+  m_selectedRouteIdx = 0;
 
   if (removeRoutePoints)
   {
@@ -1257,6 +1613,9 @@ void RoutingManager::BuildRoute(uint32_t timeoutSec)
   ClearPreviewedTurn();
 
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::TRANSIT);
+  SetArrivalText({});
+  m_routeSummaries.clear();
+  m_selectedRouteIdx = 0;
 
   auto routePoints = GetRoutePoints();
   if (routePoints.size() < 2)
@@ -1371,6 +1730,7 @@ bool RoutingManager::DisableFollowMode()
   {
     m_transitReadManager->BlockTransitSchemeMode(false /* isBlocked */);
     m_drapeEngine.SafeCall(&df::DrapeEngine::DeactivateRouteFollowing);
+    RemoveLaneRoad();
   }
   return disabled;
 }
@@ -1383,10 +1743,12 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
   SessionState const state = m_routingSession.OnLocationPositionChanged(info);
   if (state == SessionState::RouteNeedsRebuild)
   {
-    m_routingSession.RebuildRoute(
-        mercator::FromLatLon(info.m_latitude, info.m_longitude), [this](Route const & route, RouterResultCode code)
-    { OnRebuildRouteReady(route, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
-        RouterDelegate::kNoTimeout, SessionState::RouteRebuilding, true /* adjustToPrevRoute */);
+    m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
+                                  [this](RoutesResult const & result, RouterResultCode code)
+    { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
+                                  RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
+                                  // Alternatives are needed until the navigation is started.
+                                  m_routingSession.IsFollowing() /* adjustToPrevRoute */);
   }
 }
 
@@ -1452,7 +1814,7 @@ void RoutingManager::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAl
       // In case of the engine reinitialization recover route.
       if (IsRoutingActive())
       {
-        m_routingSession.RouteCall([this](Route const & route) { InsertRoute(route); });
+        m_routingSession.RouteCall([this](RoutesResult const & result) { InsertRoute(result); });
 
         if (is3dAllowed && m_routingSession.IsFollowing())
           m_drapeEngine.SafeCall(&df::DrapeEngine::EnablePerspective);

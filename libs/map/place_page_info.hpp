@@ -142,6 +142,12 @@ public:
   std::string GetFormattedCoordinate(CoordinatesFormat format) const;
 
   /// UI setters
+  /// Sets data from online services.
+  /// @param tags OSM tags, the first one is the main type of the place.
+  void SetOnlinePlace(std::string const & name, std::string const & address,
+                      std::vector<std::pair<std::string, std::string>> const & tags);
+  /// @param ft feature of the online vector map, it can't be read again by its id.
+  void SetFromOnlineFeature(FeatureType & ft);
   void SetCustomName(std::string const & name);
   void SetTitlesForBookmark();
   void SetTitlesForTrack(Track const & track);

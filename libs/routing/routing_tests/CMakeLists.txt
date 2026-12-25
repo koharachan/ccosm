@@ -1,6 +1,7 @@
 project(routing_tests)
 
 set(SRC
+  lanes/lane_road_tests.cpp
   lanes/lanes_parser_tests.cpp
   lanes/lanes_recommendation_tests.cpp
   applying_traffic_test.cpp
@@ -24,6 +25,7 @@ set(SRC
   maxspeeds_tests.cpp
   mwm_hierarchy_test.cpp
   nearest_edge_finder_tests.cpp
+  online_router_tests.cpp
   opening_hours_serdes_tests.cpp
   position_accumulator_tests.cpp
   restriction_test.cpp
@@ -32,6 +34,7 @@ set(SRC
   road_graph_builder.cpp
   road_graph_builder.hpp
   road_graph_nearest_edges_test.cpp
+  route_summary_tests.cpp
   route_tests.cpp
   routing_algorithm.cpp
   routing_algorithm.hpp

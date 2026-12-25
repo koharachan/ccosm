@@ -4,12 +4,14 @@
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/gui/skin.hpp"
+#include "drape_frontend/lane_view.hpp"
 #include "drape_frontend/my_position_controller.hpp"
 #include "drape_frontend/overlays_tracker.hpp"
 #include "drape_frontend/postprocess_renderer.hpp"
 #include "drape_frontend/render_group.hpp"
 #include "drape_frontend/render_state_extension.hpp"
 #include "drape_frontend/requested_tiles.hpp"
+#include "drape_frontend/route_shape.hpp"
 #include "drape_frontend/threads_commutator.hpp"
 #include "drape_frontend/tile_utils.hpp"
 #include "drape_frontend/user_event_stream.hpp"
@@ -40,6 +42,7 @@
 
 #include <array>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -214,6 +217,7 @@ private:
   void RenderTransitSchemeLayer(ScreenBase const & modelView);
   void RenderTrafficLayer(ScreenBase const & modelView);
   void RenderRouteLayer(ScreenBase const & modelView);
+  void UpdateLaneView(ScreenBase const & modelView);
   void RenderTransitBackground();
   void RenderEmptyFrame();
 
@@ -273,6 +277,7 @@ private:
 
   void ReleaseResources();
   void UpdateContextDependentResources();
+  void RebuildDroppedSubroutes();
 
   template <class MessageT>
   void UpdateAll();
@@ -343,6 +348,8 @@ private:
   std::optional<SelectionTrackInfo> m_selectionTrackInfo;
 
   drape_ptr<RouteRenderer> m_routeRenderer;
+  drape_ptr<LaneView> m_laneView;
+  bool m_isLaneViewActive = false;
   drape_ptr<TrafficRenderer> m_trafficRenderer;
   drape_ptr<TransitSchemeRenderer> m_transitSchemeRenderer;
   drape_ptr<dp::Framebuffer> m_buildingsFramebuffer;
@@ -399,6 +406,10 @@ private:
   uint64_t m_maxUserMarksGeneration;
 
   int m_lastRecacheRouteId = 0;
+  // Subroutes whose render data was dropped on a map style change before it was received.
+  std::map<dp::DrapeID, SubrouteConstPtr> m_droppedSubroutes;
+  // Messages to remove the whole route which were in the queue at the last map style change.
+  size_t m_queuedRouteRemovals = 0;
 
   struct FollowRouteData
   {

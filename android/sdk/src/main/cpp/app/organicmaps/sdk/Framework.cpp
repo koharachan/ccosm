@@ -45,6 +45,7 @@
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
+#include "routing/online_router.hpp"
 #include "routing/speed_camera_manager.hpp"
 
 #include "platform/country_file.hpp"
@@ -1390,6 +1391,27 @@ JNIEXPORT jobject JNICALL Java_app_organicmaps_sdk_Framework_nativeGetRouteFollo
   return CreateRoutingInfo(env, info, rm);
 }
 
+JNIEXPORT jfloatArray JNICALL Java_app_organicmaps_sdk_Framework_nativeGetGuidePoints(JNIEnv * env, jclass)
+{
+  std::vector<m2::PointD> points;
+  size_t const turnIdx = frm()->GetRoutingManager().GetGuidePoints(points);
+  if (points.empty())
+    return nullptr;
+
+  std::vector<jfloat> res;
+  res.reserve(points.size() * 2 + 1);
+  res.push_back(static_cast<jfloat>(turnIdx));
+  for (auto const & point : points)
+  {
+    m2::PointD const pixel = frm()->GtoP3d(point);
+    res.push_back(static_cast<jfloat>(pixel.x));
+    res.push_back(static_cast<jfloat>(pixel.y));
+  }
+  jfloatArray jRes = env->NewFloatArray(static_cast<jsize>(res.size()));
+  env->SetFloatArrayRegion(jRes, 0, static_cast<jsize>(res.size()), res.data());
+  return jRes;
+}
+
 JNIEXPORT jdouble JNICALL Java_app_organicmaps_sdk_Framework_nativeGetRoadSpeedLimit(JNIEnv *, jclass, jdouble lat,
                                                                                     jdouble lon, jdouble bearingDeg)
 {
@@ -1747,6 +1769,37 @@ JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsTransitSch
   return static_cast<jboolean>(frm()->PublicTransportMapModeHasTransitLines());
 }
 
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineMapEnabled(JNIEnv * env, jclass,
+                                                                                    jboolean enabled)
+{
+  frm()->SetOnlineMapLayer(static_cast<bool>(enabled));
+}
+
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsOnlineMapEnabled(JNIEnv * env, jclass)
+{
+  return static_cast<jboolean>(frm()->HasOnlineMapLayer());
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineMapUrl(JNIEnv * env, jclass, jstring url)
+{
+  frm()->SetOnlineMapUrl(jni::ToNativeString(env, url));
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetOnlineRouterUrl(JNIEnv * env, jclass, jstring url)
+{
+  routing::OnlineRouter::SetUrl(jni::ToNativeString(env, url));
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetOnlineRouterUrl(JNIEnv * env, jclass)
+{
+  return jni::ToJavaString(env, routing::OnlineRouter::GetUrl());
+}
+
+JNIEXPORT jstring JNICALL Java_app_organicmaps_sdk_Framework_nativeGetOnlineMapUrl(JNIEnv * env, jclass)
+{
+  return jni::ToJavaString(env, frm()->GetOnlineMapUrl());
+}
+
 JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetIsolinesLayerEnabled(JNIEnv * env, jclass,
                                                                                         jboolean enabled)
 {
@@ -1778,6 +1831,21 @@ JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSwitchToUsingVeh
 JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsUsingVehicleStyle(JNIEnv * env, jclass)
 {
   return static_cast<jboolean>(frm()->IsUsingVehicleStyle());
+}
+
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeGetLaneViewEnabled(JNIEnv *, jclass)
+{
+  return RoutingManager::IsLaneViewEnabled();
+}
+
+JNIEXPORT void JNICALL Java_app_organicmaps_sdk_Framework_nativeSetLaneViewEnabled(JNIEnv *, jclass, jboolean enabled)
+{
+  frm()->GetRoutingManager().SetLaneViewEnabled(static_cast<bool>(enabled));
+}
+
+JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeIsLaneViewVisible(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().IsLaneViewVisible();
 }
 
 JNIEXPORT jboolean JNICALL Java_app_organicmaps_sdk_Framework_nativeGetAutoZoomEnabled(JNIEnv *, jclass)
